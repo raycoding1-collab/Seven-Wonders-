@@ -160,15 +160,31 @@ SC.mausoleum=(B,R)=>{
     for(const[cx,by,h,w]of[[208,722,236,44],[256,716,268,50],[758,716,270,50],[806,722,226,44]]){
       x.fillStyle='rgba(120,100,70,.22)';x.beginPath();x.ellipse(cx+16,by,w*.7,5,0,0,TAU);x.fill();
       cypress(x,R,cx,by,h,w)}
-  },{seed:53});
-  const front=B.layer(x=>{
-    cypress(x,R,962,1012,560,96,{c:'#1f3b28',l:'#335f3d'});
+  },{seed:53,w:690,ox:-172,h:292,oy:-440});
+  // foreground shore banks the big cypress and the flowering bushes stand on
+  const shore=(x,pts,edge)=>{const a=wob(pts,R,2,14);F(x,a,'#cdb98f');
+    speck(x,R,a,['#bfa877','#dccaa0','#b19a6c','#e6d7b4'],420,[1,2.6]);
+    hatch(x,R,a,'#a08a5e',7,.18,1,-.25);
+    line(x,edge.map(p=>[p[0],p[1]+2.5]),'rgba(70,58,40,.45)',2.2);
+    line(x,edge.map(p=>[p[0]+(p[0]<500?3:-3),p[1]+6]),'rgba(252,246,230,.75)',1.2)};
+  const frontL=B.layer(x=>{
+    const e=[[120,874],[196,886],[236,912],[252,960],[256,1004]];
+    shore(x,[[-10,876],...e,[-10,1010]],e);
+    for(const[rx,ry,r]of[[12,960,7],[210,930,6],[236,986,8]]){x.fillStyle='#a4916b';blobP(x,R,rx,ry,r,8,.4,.7);x.fill();x.fillStyle='#d4c39c';blobP(x,R,rx-2,ry-2,r*.55,7,.4,.6);x.fill()}
+    tufts(x,R,150,245,930,1000,9);
     bush(x,R,58,872,74,[C.g1,C.g2,C.g3,C.g4],{n:14});
     bush(x,R,150,900,46,[C.g1,C.g2,C.g3],{n:9});
     const fc=['#d8487a','#e86f95','#c4462f','#f2a0b8','#f6f1e6'];
     for(let i=0;i<110;i++){const a=R()*TAU,r=Math.sqrt(R()),fx=60+cos(a)*r*90,fy=868+sin(a)*r*56;if(fy>995)continue;
       x.fillStyle=pick(R,fc);x.beginPath();x.arc(fx,fy,1.6+R()*2.2,0,TAU);x.fill()}
-  },{seed:54});
+  },{seed:54,w:280,ox:10,h:250,oy:-760});
+  const frontR=B.layer(x=>{
+    const e=[[904,876],[878,900],[864,940],[858,1004]];
+    shore(x,[[1010,872],...e,[1010,1010]],e);
+    for(const[rx,ry,r]of[[884,926,7],[872,982,8]]){x.fillStyle='#a4916b';blobP(x,R,rx,ry,r,8,.4,.7);x.fill();x.fillStyle='#d4c39c';blobP(x,R,rx-2,ry-2,r*.55,7,.4,.6);x.fill()}
+    tufts(x,R,868,920,900,1000,6);
+    cypress(x,R,962,1012,560,96,{c:'#1f3b28',l:'#335f3d'});
+  },{seed:55,w:160,ox:-850,h:565,oy:-445});
   const back=B.bake(sc,mon,trees);
   const sea=water(B,R,868,{refl:[{x:500,w:360,c:'#f3ede0',h:110,n:420,a:.6},{x:500,w:300,c:'#e2d3b0',h:40,n:160,a:.5},{x:500,w:240,c:'#3d6a96',h:70,n:100,a:.35},
     {x:232,w:46,c:'#2e5639',h:100,n:120,a:.55},{x:782,w:46,c:'#2e5639',h:100,n:120,a:.55},{x:80,w:120,c:'#5f6e4c',h:60,n:90,a:.4}]});
@@ -191,7 +207,7 @@ SC.mausoleum=(B,R)=>{
     fig(x,rx+1,893,14,{c:C.orange,hd:C.white},t);
     // a sailing boat crossing the harbour
     const sx=1150-((t*11+200)%1400);boat(x,sx,962,1.35,t,0,{sail:'#efe6d2',dir:-1});
-    put(x,front);
+    put(x,frontL);put(x,frontR);
   };
 };
 }

@@ -107,6 +107,8 @@ SC.lighthouse=(B,R)=>{
       x.fillStyle=pick(R,['#a8957a','#9d8b70','#b4a284']);blobP(x,R,cx,716,w/2,9,.35,h/w*2);x.fill();
       x.fillStyle='#7d6c56';blobP(x,R,cx+w*.18,718,w*.3,8,.3,h/w*1.6);x.fill();
       x.fillStyle='rgba(250,246,236,.7)';x.fillRect(cx-w*.55,720+R()*2,w*1.1,1.3)}
+  },{seed:8,w:780,ox:-110,h:32,oy:-700});
+  const front2=B.layer(x=>{
     // dark rocks in the bottom-right corner
     const rk=wob([[690,1000],[716,950],[760,918],[812,900],[860,892],[912,882],[960,872],[1000,868],[1000,1000]],R,1.6,10);
     F(x,rk,'#5d5045');
@@ -117,7 +119,7 @@ SC.lighthouse=(B,R)=>{
     speck(x,R,rk,['#4a3f36','#6d5f51','#2f2822','#8a7a66'],700,[1,3]);
     x.restore();
     tufts(x,R,740,1000,905,990,12,['#6f7d44','#7d8a4a','#9a9a5a']);
-  },{seed:8});
+  },{seed:9,w:320,ox:-684,h:140,oy:-862});
   const back=B.bake(sc);
   // beam sprite: textured wedge, origin at its narrow end
   const beam=B.layer(x=>{
@@ -144,7 +146,8 @@ SC.lighthouse=(B,R)=>{
     boat(x,((t*7+300)%1400)-200,736,.55,t,1.1,{sail:C.red,hull:'#5a3d2a'});
     const bx=1180-((t*17+700)%1400);
     boat(x,bx,800,1.7,t,.3,{dir:-1,sail:'#efe3c8',hull:'#4f3424'});
-    const rx=150+sin(t*.12)*36;
+    // rowing boat heading right, wrapping fully off-screen
+    const rx=((t*8+210)%1120)-60;
     boat(x,rx,905,1.3,t,2.4,{sail:null,oars:1,hull:'#6a4630'});fig(x,rx-2,898,17,{c:C.orange,hd:C.white},t);
     flock(x,t,birds);
     // lantern: glow, fire, pillars
@@ -159,7 +162,7 @@ SC.lighthouse=(B,R)=>{
     x.save();x.globalAlpha=.25+.75*Math.pow(abs(c),.7);x.translate(500,172);x.scale(c,1);x.rotate(-.2);put(x,beam);x.restore();
     x.globalAlpha=1;
     if(sn>0){const s=Math.pow(sn,6);glow(x,500,172,170,.75*s,'255,226,140');glow(x,500,172,46,.9*s,'255,248,220')}
-    put(x,front);
+    put(x,front);put(x,front2);
     // two watchers on the rocks
     fig(x,856,900,46,{c:C.blue,hd:C.white,dir:-1,ph:.3},t);
     fig(x,884,895,42,{c:C.red,hd:C.yellow,dir:-1,ph:2.1,sash:C.yellow},t);

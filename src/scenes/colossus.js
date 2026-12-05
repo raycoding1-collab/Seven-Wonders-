@@ -77,6 +77,10 @@ function pine(x,R,cx,by,h,r){
 }
 SC.colossus=(B,R)=>{
   const H=615,SEA=712;
+  // mo (moles), pl (plinths) and st (statue) are cropped sub-layers made inside
+  // sc's painter so the random sequence is unchanged; the sail boat passes
+  // between the hill and headland outlines (hl, hp), behind moles and plinths.
+  let mo,pl,st,hl,hp;
   const sc=B.layer(x=>{
     skyW(x,H);
     x.fillStyle='rgba(238,196,110,.3)';x.beginPath();x.arc(172,138,38,0,TAU);x.fill();
@@ -88,7 +92,7 @@ SC.colossus=(B,R)=>{
     const g=x.createLinearGradient(0,H,0,SEA);g.addColorStop(0,'#d9e6e2');g.addColorStop(1,'#bcd7e0');x.fillStyle=g;x.fillRect(0,H,1000,SEA-H);
     for(let i=0;i<260;i++){const y=H+3+Math.pow(R(),.8)*(SEA-H-3),dp=(y-H)/(SEA-H);x.fillStyle=pick(R,['rgba(146,198,228,.55)','rgba(250,247,236,.8)','rgba(120,176,214,.4)']);x.fillRect(R()*1000,y,(10+R()*40)*(.5+dp),.8+dp*1.4)}
     // headland (right)
-    const hp=wob(HEAD.concat([[1000,SEA],[742,SEA]]),R,1.6,10);
+    hp=wob(HEAD.concat([[1000,SEA],[742,SEA]]),R,1.6,10);
     F(x,hp,'#a6937a');
     x.save();P(x,hp);x.clip();
     for(let i=0;i<16;i++){const cx=750+i*16+R()*10,ty=headY(cx);x.globalAlpha=.75;F(x,wob([[cx,ty+14+R()*10],[cx+10+R()*8,ty+20+R()*20],[cx+16+R()*10,SEA],[cx-4,SEA]],R,1,8),'#7d6d58')}
@@ -100,7 +104,7 @@ SC.colossus=(B,R)=>{
     x.restore();
     tufts(x,R,790,990,600,640,14,['#7d8a4a','#6f7d44','#9a9a5a']);
     // town hill (left)
-    const hl=wob([[0,600],[90,560],[200,580],[300,640],[312,SEA],[0,SEA]],R,1.2,10);
+    hl=wob([[0,600],[90,560],[200,580],[300,640],[312,SEA],[0,SEA]],R,1.2,10);
     F(x,hl,'#d9cfb3');
     F(x,wob([[0,600],[90,560],[70,640],[30,712],[0,712]],R,1,10),'#e3dac2');
     F(x,wob([[200,580],[300,640],[312,712],[230,712],[240,640]],R,1,10),'#cbbf9f');
@@ -127,15 +131,16 @@ SC.colossus=(B,R)=>{
       for(const tx of[18,106,196,282]){const tw=22;F(x,wob(RC(tx,wy-18,tx+tw,SEA),R,.4,6),'#efe7d4');F(x,RC(tx+tw*.62,wy-18,tx+tw,SEA),'#d3c8b0');crenel(x,tx,tx+tw,wy-18,'#efe7d4',5,8.5);
         x.fillStyle='#6a5a46';x.fillRect(tx+8,wy-10,2.2,6);x.fillStyle='#6a5a46';x.fillRect(tx+8,wy+4,2.2,5)}}
     // moles (harbour breakwaters)
-    for(const[a,b]of[[290,330],[690,782]]){const m=wob(RC(a,697,b,SEA),R,.5,8);F(x,m,'#d7cab0');F(x,RC(a,697,b,700),'#ece3d0');
-      x.strokeStyle='rgba(120,100,75,.4)';x.lineWidth=.9;x.beginPath();x.moveTo(a,705);x.lineTo(b,705);for(let xx=a+6;xx<b;xx+=14){x.moveTo(xx,700);x.lineTo(xx,705);x.moveTo(xx+7,705);x.lineTo(xx+7,SEA)}x.stroke()}
+    mo=B.layer(x=>{for(const[a,b]of[[290,330],[690,782]]){const m=wob(RC(a,697,b,SEA),R,.5,8);F(x,m,'#d7cab0');F(x,RC(a,697,b,700),'#ece3d0');
+      x.strokeStyle='rgba(120,100,75,.4)';x.lineWidth=.9;x.beginPath();x.moveTo(a,705);x.lineTo(b,705);for(let xx=a+6;xx<b;xx+=14){x.moveTo(xx,700);x.lineTo(xx,705);x.moveTo(xx+7,705);x.lineTo(xx+7,SEA)}x.stroke()}},
+      {w:510,h:24,ox:-282,oy:-692,seed:6});
     // things on the headland
     for(const[cx,h]of[[792,62],[806,48],[830,74]])cypress(x,R,cx,headY(cx)+5,h,13);
     pine(x,R,872,headY(872)+4,40,30);pine(x,R,944,headY(944)+3,46,36);pine(x,R,986,headY(986)+4,34,24);
     cypress(x,R,912,headY(912)+4,58,12);
     bush(x,R,850,headY(850)+2,10,[C.g2,C.g3,C.g4],{n:5});bush(x,R,965,headY(965),9,[C.g2,C.g3],{n:4});
-    plinth(x,R,318,432);plinth(x,R,588,702);
-    statue(x,R);
+    pl=B.layer(x=>{plinth(x,R,318,432);plinth(x,R,588,702)},{w:410,h:86,ox:-305,oy:-630,seed:6});
+    st=B.layer(x=>statue(x,R),{w:360,h:500,ox:-330,oy:-160,seed:6});
   },{seed:6});
   function hillX(y){return y<640?lerp(200,300,(y-580)/60)+8:lerp(300,310,(y-640)/72)}
   function statue(x,R){
@@ -234,8 +239,13 @@ SC.colossus=(B,R)=>{
     cypress(x,R,880,918,170,32);cypress(x,R,936,894,310,56);
     bush(x,R,862,910,22,[C.g1,C.g2,C.g3,C.g4]);bush(x,R,986,880,20,[C.g1,C.g2,C.g3]);bush(x,R,812,955,15,[C.g2,C.g3,C.g4],{n:6});
     tufts(x,R,800,1000,905,990,16,['#7d8a4a','#6f7d44','#9a9a5a','#b7a76a']);
-  },{seed:8});
-  const back=B.bake(sc);
+  },{w:240,h:440,ox:-760,oy:-560,seed:8});
+  const back=B.bake(sc,mo,pl,st);
+  // the passing lane: inside x 300..790 but outside the hill and the headland;
+  // below the waterline only between the hill's foot and the headland's foot
+  const lane=x=>{x.beginPath();P(x,[[300,600],[790,600],[790,SEA],[742,SEA],[742,740],[312,740],[312,SEA],[300,SEA]]);
+    for(const q of[hl,hp]){x.moveTo(q[0][0],q[0][1]);for(let i=1;i<q.length;i++)x.lineTo(q[i][0],q[i][1]);x.closePath()}x.clip('evenodd')};
+  const PB=644,plk=B.k;// plinth rows below the feet, redrawn over the boat
   const wat=water(B,R,SEA,{refl:[{x:510,w:90,c:'#c9963a',h:240,n:260,a:.75},{x:375,w:112,c:'#f6f1e6',h:70,n:120,a:.85},{x:645,w:112,c:'#f6f1e6',h:70,n:120,a:.85},
     {x:150,w:300,c:'#f2ece0',h:60,n:180,a:.7},{x:880,w:240,c:'#7d6d58',h:60,n:140,a:.5}]});
   const rays=[];for(let i=0;i<9;i++)rays.push(-PI*.93+i/8*PI*.86);
@@ -243,21 +253,23 @@ SC.colossus=(B,R)=>{
   return(x,t)=>{
     put(x,back);
     wat(x,t);
+    // sail boat passing between the legs, behind the moles and plinths
+    {const sx=((t*21+400)%1400)-200,BY=709,bs=1.05;
+      if(sx>270&&sx<830){x.save();lane(x);
+        boat(x,sx,BY,bs,t,.7,{sail:'#efe3c8',hull:'#5b3a24'});
+        const b=sin(t*1.6+.7)*1.1;x.translate(sx,BY+b);x.rotate(sin(t*1.1+.7)*.035);x.scale(bs,bs);x.fillStyle='rgba(196,70,47,.85)';x.fillRect(-10.5,-27,24,6);x.restore();
+        put(x,mo);const r0=Math.floor((PB-630)*plk);x.drawImage(pl.c,0,r0,pl.c.width,pl.c.height-r0,305,630+r0/plk,pl.w,(pl.c.height-r0)/plk)}}
     // moored boats near the town, rowboat
     for(const[bx,by,s,ph]of[[118,734,.95,0],[170,742,1.05,1.4]]){const b=sin(t*1.6+ph)*1.1;line(x,[[bx+1*s,by+b-4*s],[bx+1*s,by+b-34*s]],'#3a2a1e',1.4);
       line(x,[[bx-10*s,by+b-30*s],[bx+12*s,by+b-30*s]],'#efe6d2',2.6);boat(x,bx,by,s,t,ph,{sail:null,hull:ph?'#5a3d2a':'#38506a'})}
     const rx=1180-((t*9+500)%1400);
     boat(x,rx,880,1.35,t,2.2,{sail:null,oars:1,dir:-1,hull:'#6a4630'});
     fig(x,rx+2,872,17,{c:C.red,hd:C.white},t);
-    // sail boat between the legs
-    const sx=((t*21+400)%1400)-200;
-    boat(x,sx,760,1.7,t,.7,{sail:'#efe3c8',hull:'#5b3a24'});
-    x.fillStyle='rgba(196,70,47,.85)';{const b=sin(t*1.6+.7)*1.1;x.save();x.translate(sx,760+b);x.rotate(sin(t*1.1+.7)*.035);x.scale(1.7,1.7);x.fillRect(-10.5,-27,24,6);x.restore()}
     // people on the right mole
     fig(x,742,697,13,{c:C.blue,hd:C.white,ph:.4},t);fig(x,754,697,12,{c:C.orange,ph:1.8},t);
     // glint travelling along the crown
     const u=(t*.32)%1.5;
-    if(u<1){const f=u*8,i=Math.floor(f),fr=f-i,a=lerp(rays[i],rays[min(8,i+1)],fr),r=50+sin(fr*PI)*-6,gx=510+cos(a)*r,gy=232+sin(a)*(r+2),al=sin(PI*u)*.9+.1;
+    if(u<1){const f=u*8,i=Math.floor(f),fr=f-i,a=lerp(rays[i],rays[min(8,i+1)],fr),r=50+sin(fr*PI)*-6,gx=510+cos(a)*r,gy=232+sin(a)*(r+2),al=sin(PI*u)*.95;
       x.save();x.globalAlpha=al;glow(x,gx,gy,14,.8,'255,244,200');x.fillStyle='#fffbe8';x.translate(gx,gy);x.rotate(t*1.5);
       x.beginPath();for(let k=0;k<8;k++){const rr=k%2?1.4:7;x.lineTo(cos(k*PI/4)*rr,sin(k*PI/4)*rr)}x.closePath();x.fill();x.restore()}
     // gulls circling the head

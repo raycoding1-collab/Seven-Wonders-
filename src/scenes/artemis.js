@@ -181,27 +181,41 @@ SC.artemis=(B,R)=>{
       x.fillStyle=C.red;for(let k=0;k<4;k++){x.beginPath();x.ellipse(px+cos(k*1.6)*2.4,py+sin(k*1.6)*1.6,2.6,2,k,0,TAU);x.fill()}
       x.fillStyle='#2e2420';x.beginPath();x.arc(px,py,1,0,TAU);x.fill()}
   },{seed:33});
-  const puff=B.layer(x=>{for(let i=0;i<9;i++){x.globalAlpha=.42;x.fillStyle=i%2?'#c9c2b6':'#b3ac9f';blobP(x,R,(R()-.5)*50,(R()-.5)*30,16+R()*14,9,.35,.8);x.fill()}
-    for(let i=0;i<520;i++){const a=R()*TAU,r=Math.pow(R(),.6)*40;x.globalAlpha=.3+R()*.5;x.fillStyle=pick(R,['#9c968e','#b4ada3','#847e77','#e2ddd2']);x.fillRect(cos(a)*r*1.3,sin(a)*r*.8,3+R()*9,1.5+R()*2.5)}},{w:130,h:100,ox:65,oy:50,seed:9});
+  const puff=B.layer(x=>{for(let i=0;i<9;i++){x.globalAlpha=.4;x.fillStyle=i%2?'#cdc7bc':'#b9b2a7';blobP(x,R,(R()-.5)*50,(R()-.5)*30,16+R()*14,9,.35,.8);x.fill()}
+    for(let i=0;i<300;i++){const a=R()*TAU,r=Math.pow(R(),.6)*38;x.globalAlpha=.15+R()*.3;x.fillStyle=pick(R,['#b4ada3','#c9c3b9','#a39c92','#e8e3da']);x.fillRect(cos(a)*r*1.3,sin(a)*r*.8,3+R()*9,1.5+R()*2.5)}},{w:130,h:100,ox:65,oy:50,seed:9});
   const back=B.bake(sc);
   const robes=[[C.white,C.red],[C.red,C.white],[C.yellow,C.blue],[C.blue,C.white],[C.white,C.orange],[C.orange,null],[C.white,C.blue]];
   const loads=[null,'#d6a33a',null,null,'#e7c048',null,null];
+  // procession path: p in [0,PA] the meadow path, [PA,PB] the steps, [PB,1]
+  // the cella. Walk phase w is integrated along it with the cadence rule
+  // (dw = on-screen distance * PI/(9*h/40)), so feet do not slide as figures shrink.
+  const S=634,PA=.84,PB=.95,pathAt=p=>p<PA?(u=>({y:lerp(1030,694,u),cx:lerp(892,500,u),s:lerp(1.2,.5,u)}))(p/PA)
+    :p<PB?(u=>({y:lerp(694,S,u),cx:500,s:lerp(.5,.46,u)}))((p-PA)/(PB-PA)):(u=>({y:lerp(S,622,u),cx:500,s:lerp(.46,.42,u)}))((p-PB)/(1-PB));
+  const NW=1400,WT=new Float32Array(NW+1);
+  for(let k=1,a=pathAt(0);k<=NW;k++){const b=pathAt(k/NW);WT[k]=WT[k-1]+Math.hypot(b.cx-a.cx,b.y-a.y)*PI/(9*50*(a.s+b.s)/2/40);a=b}
+  const walkAt=p=>{const f=p*NW,k=Math.min(NW-1,Math.floor(f)),q=pathAt(p);q.w=lerp(WT[k],WT[k+1],f-k);return q};
   const birds=[{x:300,y:130,v:11,s:6,p:0},{x:330,y:150,v:11,s:5,p:1.4},{x:820,y:210,v:-8,s:4,p:2.1},{x:600,y:90,v:9,s:5,p:.8}];
   return(x,t)=>{
     put(x,back);
     // altar fire, glow and smoke
     glow(x,390,730,46,.35);
-    for(let i=0;i<10;i++){const u=(t*.09+i/10)%1,a=min(1,sin(PI*min(1,u*1.5))*1.1)*(1-u*.55),s=.2+u*1.1;if(a<.02)continue;
-      x.globalAlpha=a;put(x,puff,390-u*40+sin(t*.4+i*2)*12*u,722-u*380,s)}
+    // a continuous soft column of smoke from the flame top, drifting up and a
+    // little to the left; thinner where it crosses the dark cella
+    for(let i=0;i<18;i++){const u=(t*.09+i/18)%1,a=min(1,u/.04)*Math.pow(1-u,1.4)*.8,s=.45+u*1.2;if(a<.01)continue;
+      const py=712-u*360,px=390-u*34+sin(t*.5-u*4)*10*u+sin(i*2.1)*3*u,cel=smooth01((640-py)/26)*smooth01((py-430)/26);
+      x.globalAlpha=a*(1-.55*cel);put(x,puff,px,py,s)}
     x.globalAlpha=1;
     flame(x,390,736,24,t);flame(x,382,736,14,t,2);flame(x,399,736,15,t,4);
     // procession up the path, far ones first
+    // linear progress: up the path, up the three steps to the stylobate top,
+    // then in between the two middle columns into the dark cella
     const ppl=[];
-    for(let i=0;i<7;i++){const p=(t/70+i/7)%1,u=1-Math.pow(1-p,1.35),y=lerp(1030,694,u),cx=lerp(892,500,u)+sin(i*2.3)*8*(1-u),s=lerp(1.2,.5,u);
-      const a=min(1,p/.04,(1-p)/.07);ppl.push({y,cx,s,a,i})}
+    for(let i=0;i<7;i++){const p=(t/70+i/7)%1,q=walkAt(p),wig=sin(i*2.3)*8*(1-min(1,p/PA));
+      ppl.push({y:q.y,cx:q.cx+wig,s:q.s,w:q.w,a:min(1,p/.04),fade:p>PB?1-smooth01((p-PB)/(1-PB)):1,i})}
     ppl.sort((p,q)=>p.y-q.y);
-    for(const p of ppl){if(p.a<=0)continue;x.globalAlpha=p.a;const r=robes[p.i];
-      fig(x,p.cx,p.y,50*p.s,{c:r[0],hd:r[1]||undefined,walk:1,dir:-1,sp:4.2,ph:p.i*1.7,load:loads[p.i]||undefined,sash:p.i===2?C.red:undefined},t)}
+    for(const p of ppl){const al=p.a*p.fade;if(al<=.01)continue;const r=robes[p.i];
+      x.save();if(p.y<S+.5){x.beginPath();x.rect(480,0,40,S+2);x.clip()}x.globalAlpha=al;
+      fig(x,p.cx,p.y,50*p.s,{c:r[0],hd:r[1]||undefined,walk:1,dir:-1,sp:1,ph:p.w+p.i*1.7,load:loads[p.i]||undefined,sash:p.i===2?C.red:undefined},0);x.restore()}
     x.globalAlpha=1;
     // deer in the left foreground
     const q=(t+3)%13,g=q<6?0:q<7.2?smooth01((q-6)/1.2):q<10.8?1:q<12?1-smooth01((q-10.8)/1.2):0;

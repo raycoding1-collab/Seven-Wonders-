@@ -308,7 +308,7 @@ SC.zeus=(B,R)=>{
     // dust motes drifting inside the shaft
     x.fillStyle='#fff8e6';
     for(const[u0,v0,ph,s,sp]of motes){const u=(u0+t*sp)%1,v=clamp(v0+sin(t*.3+ph)*.08,0,1),p=L2(L2(wA,wB,v),L2(sB,sA,v),u);
-      x.globalAlpha=(.35+.45*max(0,sin(t*.8+ph)))*(1-u*.6);x.fillRect(p[0]+sin(t*.5+ph)*4,p[1],s*1.5,s*1.5)}
+      x.globalAlpha=(.35+.45*max(0,sin(t*.8+ph)))*min(1,u/.08)*(1-u);x.fillRect(p[0]+sin(t*.5+ph)*4,p[1],s*1.5,s*1.5)}
     x.globalAlpha=1;
     // lamp flames
     for(const[lx,ly,sd]of lamps){const ph=sd*1.7,fl=.85+.15*sin(t*7+ph)*sin(t*3.1+ph);
@@ -319,7 +319,7 @@ SC.zeus=(B,R)=>{
     viewer(x,598,862,58,{c:C.orange,hair:'#2e2119',ph:4},t);
     // a visitor walking slowly across the foreground
     const wx=((t*17+260)%1400)-200;
-    fig(x,wx,982,104,{c:'#e7c048',walk:1,sp:3.4,hd:null,sash:C.red,skin:'#8a5a3c'},t);
+    fig(x,wx,982,104,{c:'#e7c048',walk:1,sp:17*PI/(9*104/40),hd:null,sash:C.red,skin:'#8a5a3c'},t);
     put(x,front);
   };
 };
