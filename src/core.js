@@ -40,45 +40,76 @@ for(let y=0;y<NT;y++)for(let x=0;x<NT;x++){const i=y*NT+x;
 // Flecks are painted paper-coloured (alpha kept), so a layer drawn over
 // moving water or a dark panel never shows what is behind it. The effect
 // is scaled by k so small thumbnails are not dirtier than the large view.
-function grain(c,amt=1,seed=1,k=1){
-  const W=c.width,H=c.height;if(!W||!H)return;
-  const sh=D>1.4?1:0,e=Math.min(1,(k/(sh?2:1))/.8),x=c.getContext('2d'),d=x.getImageData(0,0,W,H),p=d.data,ox=(seed*131)&511,oy=(seed*71)&511,th=.3*amt*e,br=30*amt*(.5+.5*e);
-  for(let y=0;y<H;y++){const r=(((y>>sh)+oy)&511)*NT;
-    for(let i=y*W*4,xx=0;xx<W;xx++,i+=4){const a=p[i+3];if(!a)continue;
-      const n=G1[r+(((xx>>sh)+ox)&511)];
+// q maps device pixels to noise texels: one texel per CSS pixel on HiDPI
+// screens (q=1/dpr), one per device pixel at 1x. grainRows() works on a
+// band of rows so a big layer can be textured over several short tasks.
+const nq=d=>d>1.4?1/d:1;
+function grainRows(c,amt,seed,k,q,y0,y1,col){
+  const W=c.width;if(!W||y1<=y0)return col;
+  const x=c.getContext('2d'),d=x.getImageData(0,y0,W,y1-y0),p=d.data,ox=(seed*131)&511,oy=(seed*71)&511,e=Math.min(1,k*q/.8),th=.3*amt*e,br=30*amt*(.5+.5*e);
+  if(!col){col=new Int32Array(W);for(let xx=0;xx<W;xx++)col[xx]=(Math.floor(xx*q)+ox)&511}
+  for(let y=y0,i=0;y<y1;y++){const r=((Math.floor(y*q)+oy)&511)*NT;
+    for(let xx=0;xx<W;xx++,i+=4){if(!p[i+3])continue;
+      const n=G1[r+col[xx]];
       if(n<th){const f=n/th,m=1-f*f*f;p[i]+=(244-p[i])*m;p[i+1]+=(236-p[i+1])*m;p[i+2]+=(218-p[i+2])*m}
       else{const v=(n-.5)*br;p[i]+=v;p[i+1]+=v;p[i+2]+=v}}}
-  x.putImageData(d,0,0);
+  x.putImageData(d,0,y0);return col;
 }
+function grain(c,amt=1,seed=1,k=1,q=nq(D)){grainRows(c,amt,seed,k,q,0,c.height)}
 // Track devicePixelRatio (zoom, moving between displays); scenes re-measure.
 (function watchDPR(){const q=matchMedia(`(resolution: ${window.devicePixelRatio||1}dppx)`),f=()=>{D=Math.min(window.devicePixelRatio||1,2);paperCache.clear();watchDPR()};q.addEventListener?q.addEventListener('change',f,{once:true}):q.addListener(f)})();
-// Cream paper with mottling and tooth, cached per pixel size.
+// Cream paper with mottling and tooth, cached per pixel size (last two kept).
 const paperCache=new Map();
-function paper(px){
-  if(paperCache.has(px))return paperCache.get(px);
+function paper(px,q=nq(D)){
+  const key=px+'/'+q;if(paperCache.has(key))return paperCache.get(key);
   const c=document.createElement('canvas');c.width=c.height=px;
-  const x=c.getContext('2d'),d=x.createImageData(px,px),p=d.data,sh=D>1.4?1:0;
-  for(let y=0;y<px;y++){const r1=((y>>sh)&511)*NT,r2=(((y>>sh)+77)&511)*NT;
-    for(let xx=0;xx<px;xx++){const i=(y*px+xx)*4,a=G2[r1+((xx>>sh)&511)],f=G1[r2+(((xx>>sh)+90)&511)],v=(a-.5)*12+(f-.5)*10;
+  const x=c.getContext('2d'),d=x.createImageData(px,px),p=d.data,col=new Int32Array(px);
+  for(let xx=0;xx<px;xx++)col[xx]=Math.floor(xx*q);
+  for(let y=0;y<px;y++){const yy=Math.floor(y*q),r1=(yy&511)*NT,r2=((yy+77)&511)*NT;
+    for(let xx=0;xx<px;xx++){const i=(y*px+xx)*4,cx=col[xx],a=G2[r1+(cx&511)],f=G1[r2+((cx+90)&511)],v=(a-.5)*12+(f-.5)*10;
       p[i]=244+v;p[i+1]=236+v;p[i+2]=218+v*1.15;p[i+3]=255}}
   x.putImageData(d,0,0);
-  for(const key of[...paperCache.keys()].slice(0,-1))paperCache.delete(key);
-  paperCache.set(px,c);return c;
+  for(const key of[...paperCache.keys()].slice(0,-1)){const o=paperCache.get(key);paperCache.delete(key);o.width=o.height=0}
+  paperCache.set(key,c);return c;
 }
 
 // ---- builder ---------------------------------------------------------------
 // B.layer(fn,{w,h,ox,oy,g,seed}) paints fn into an offscreen canvas (origin
 // moved to ox,oy), applies grain (g=0 for none) and returns {c,w,h,ox,oy}.
-function mk(k){
-  const B={k};
+// The slow pixel work (grain bands, paper, baking) is queued rather than run
+// at once: B.run(deadline) works through the queue in short slices and
+// B.flush() finishes it. A layer is always finished before anything reads it
+// (drawImage/createPattern in another layer), and a scene's frame function
+// must not run until the queue is empty, so the result is the same pixels.
+// q: noise texel scale (see nq). B.free() releases every canvas at once.
+const BAND=1<<17;// pixels per grain slice
+function mk(k,q=nq(D)){
+  // canvases are held weakly, so layers a scene only needed while building
+  // (e.g. ones baked into its background) can still be garbage collected
+  const WR=window.WeakRef,ref=c=>WR?new WR(c):{deref:()=>c};
+  const B={k,q,all:[]},Q=[],pend=new Set();let qi=0;
+  const step=()=>{const j=Q[qi];Q[qi++]=null;j()};
+  const until=s=>{while(pend.has(s)&&qi<Q.length)step()};
+  const ctx=c=>{const x=c.getContext('2d'),di=x.drawImage,cp=x.createPattern;
+    x.drawImage=function(s,...a){if(pend.has(s))until(s);return di.call(this,s,...a)};
+    x.createPattern=function(s,...a){if(pend.has(s))until(s);return cp.call(this,s,...a)};
+    return x};
+  const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(w*k));c.height=Math.max(1,Math.ceil(h*k));B.all.push(ref(c));return c};
   B.layer=(fn,o={})=>{
-    const w=o.w||1000,h=o.h||1000,ox=o.ox||0,oy=o.oy||0,c=document.createElement('canvas');
-    c.width=Math.max(1,Math.ceil(w*k));c.height=Math.max(1,Math.ceil(h*k));
-    const x=c.getContext('2d');x.scale(k,k);x.translate(ox,oy);fn(x);
-    if(o.g!==0)grain(c,o.g||1,o.seed||1,k);
+    const w=o.w||1000,h=o.h||1000,ox=o.ox||0,oy=o.oy||0,c=canvas(w,h);
+    const x=ctx(c);x.scale(k,k);x.translate(ox,oy);fn(x);
+    if(o.g!==0){const amt=o.g||1,seed=o.seed||1,H=c.height,n=Math.max(8,Math.floor(BAND/c.width));let col;pend.add(c);
+      for(let y=0;y<H;y+=n){const y0=y,y1=Math.min(H,y+n);Q.push(()=>{col=grainRows(c,amt,seed,k,q,y0,y1,col);if(y1>=H)pend.delete(c)})}}
     return{c,w,h,ox,oy};
   };
-  B.bake=(...Ls)=>B.layer(x=>{x.drawImage(paper(Math.round(1000*k)),0,0,1000,1000);for(const L of Ls)put(x,L)},{g:0});
+  B.bake=(...Ls)=>{const c=canvas(1000,1000),px=Math.round(1000*k);pend.add(c);
+    Q.push(()=>paper(px,q));
+    Q.push(()=>{const x=ctx(c);x.scale(k,k);x.drawImage(paper(px,q),0,0,1000,1000);for(const L of Ls)put(x,L);pend.delete(c)});
+    return{c,w:1000,h:1000,ox:0,oy:0}};
+  B.run=end=>{while(qi<Q.length){step();if(performance.now()>=end)break}return qi>=Q.length};
+  B.flush=()=>{while(qi<Q.length)step()};
+  B.bytes=()=>{let n=0;for(const r of B.all){const c=r.deref();if(c)n+=c.width*c.height*4}return n};
+  B.free=()=>{for(const r of B.all){const c=r.deref();if(c)c.width=c.height=0}B.all.length=0;Q.length=qi=0;pend.clear()};
   return B;
 }
 const put=(x,L,dx=0,dy=0,s=1)=>x.drawImage(L.c,dx-L.ox*s,dy-L.oy*s,L.w*s,L.h*s);

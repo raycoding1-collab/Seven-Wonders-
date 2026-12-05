@@ -6,6 +6,9 @@ It recreates @devteamdrew's Claude Fable 5.2 piece. He doesn't seem to have publ
 
 ## View it
 
+Public site: https://rayexy-seven-wonders.static.hf.space (a Hugging Face static Space that loads `index.html` from this repo via jsDelivr). You can also turn on GitHub Pages for this repo (Settings → Pages → Deploy from branch, root) to serve it at `https://raycoding1-collab.github.io/Seven-Wonders-/`.
+
+
 Open `index.html` in a browser. It is a single self-contained file. Fonts load from Google Fonts when online and fall back to system fonts otherwise. Choose a plate to see it large; Previous and Next, the arrow keys and Esc work in the large view, and `#great-pyramid`, `#colossus` and so on open a plate directly.
 
 ## How it's made
@@ -14,7 +17,9 @@ Open `index.html` in a browser. It is a single self-contained file. Fonts load f
 - Static parts are painted once into offscreen layers. A pre-computed noise tile punches dry-brush holes and adds value jitter, and the result is baked onto procedurally textured cream paper.
 - Each frame redraws the baked background, then the animated parts: people, camels, boats, birds, smoke and the lighthouse beam. Swaying palm crowns are textured sprites.
 - Water is a pre-rendered texture of brush dabs, redrawn each frame in thin rows with sine offsets, so it ripples and its reflections break up.
-- Only plates on screen animate. Under `prefers-reduced-motion`, each plate shows one still frame.
+- Only plates on screen animate. Plates are built just before they scroll into view, in small slices across frames so scrolling never freezes. Offscreen layers stay within a memory budget (64 MB on touch devices), and resolution drops from 2x to 1.5x on slow devices.
+- On phones the large view is a full-screen sheet: swipe sideways for the next wonder, and the back gesture closes it.
+- Under `prefers-reduced-motion`, each plate shows one still frame.
 
 ## Source layout
 

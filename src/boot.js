@@ -18,31 +18,68 @@ const WONDERS=[
   text:'Built on the island of Pharos in three tiers, square, octagonal and round, with a fire at the top that some accounts say a great mirror cast out to sea; the turning beam here is artistic licence. Its stones went into the Citadel of Qaitbay, and the island’s name became the word for lighthouse in Greek, French, Italian and Spanish.'}
 ];
 
-// A Scene paints one wonder into one canvas, rebuilding its layers on resize.
-class Scene{
-  constructor(w,cv){this.w=w;this.cv=cv;this.x=cv.getContext('2d');this.px=0;this.want=0;this.at=0;this.f=null;this.drawn=false}
-  measure(now){const px=Math.round(this.cv.getBoundingClientRect().width*D);if(px&&px!==this.want){this.want=px;this.at=now}}
-  stale(now){return this.want&&this.want!==this.px&&(!this.f||now-this.at>180)}
-  build(){
-    const px=this.want;if(!px)return;const make=SC[this.w.k];if(!make)return;
-    this.cv.width=this.cv.height=px;this.px=px;
-    try{this.f=make(mk(px/1000),RNG(this.w.seed))}catch(e){console.error(this.w.k,e);this.f=null}
-    this.drawn=false;
-  }
-  draw(t){if(!this.f)return;const x=this.x,k=this.px/1000;x.setTransform(k,0,0,k,0,0);
-    try{this.f(x,t)}catch(e){console.error(this.w.k,e);this.f=null}this.drawn=true}
-}
+// ---- resolution and memory policy -------------------------------------------
+// Plates are drawn at up to 2x. If this device proves too slow to animate them
+// at that size (or reports 2 GB of memory or less), later builds use 1.5x,
+// about half the pixels to paint per frame. Built scenes hold their offscreen
+// layers; past a memory budget the ones farthest off screen are released
+// (they keep their last frame and are rebuilt before they come back).
+let LOW=(navigator.deviceMemory||8)<=2;
+const MAXPX=2048,dprNow=()=>Math.min(D,LOW?1.5:2);
+let BUDGET=(matchMedia("(pointer: coarse)").matches?64:256)*1048576;
 
-const grid=document.getElementById('grid'),dlg=document.getElementById('dlg'),bigCv=document.getElementById('bc');
+// A Scene paints one wonder into one canvas. Builds run in slices (see mk);
+// the canvas keeps showing its last frame until the new build is complete.
+class Scene{
+  constructor(w,cv){this.w=w;this.cv=cv;this.x=cv.getContext('2d');this.px=0;this.want=0;this.wd=D;this.at=0;this.f=null;this.B=null;this.job=null;this.bad=0;this.drawn=false;this.painted=false;this.used=0;this.src=null}
+  measure(now){const d=dprNow(),px=Math.min(MAXPX,Math.round(this.cv.getBoundingClientRect().width*d));if(px&&px!==this.want){this.want=px;this.wd=d;this.at=now}}
+  // should a (re)build start now? (immediately if there is nothing built,
+  // after the size has settled for 180ms otherwise)
+  due(now){const w=this.want;if(!w||this.src||w===this.bad)return false;
+    const have=this.job?this.job.px:this.f?this.px:0;
+    return have!==w&&((!this.f&&!this.job)||now-this.at>180)}
+  busy(now){return!!this.job||this.due(now)}
+  bytes(){return(this.B?this.B.bytes():0)+(this.job?this.job.B.bytes():0)}
+  start(){
+    if(this.job){this.job.B.free();this.job=null}
+    const px=this.want,make=SC[this.w.k];if(!px||!make)return;
+    const t0=performance.now();let B=null;
+    try{B=mk(px/1000,nq(this.wd));this.job={B,f:make(B,RNG(this.w.seed)),px,t0,a:performance.now()-t0}}
+    catch(e){console.error(this.w.k,e);if(B)B.free();this.bad=px}
+  }
+  // run queued work until `end`; true once the build is finished (or failed)
+  step(end){const j=this.job;if(!j)return true;
+    try{if(!j.B.run(end))return false}catch(e){console.error(this.w.k,e);j.B.free();this.job=null;this.bad=j.px;return true}
+    this.commit();return true}
+  commit(t){const j=this.job;this.job=null;if(this.B)this.B.free();
+    this.B=j.B;this.f=j.f;this.px=j.px;this.cv.width=this.cv.height=j.px;this.drawn=false;
+    LOG.push({k:this.w.k,px:j.px,a:Math.round(j.a),ms:Math.round(performance.now()-j.t0),at:Math.round(performance.now())});if(LOG.length>60)LOG.shift();
+    this.draw(t??clock(performance.now()))}
+  // release the offscreen layers; the canvas keeps its last frame
+  drop(){if(this.B)this.B.free();if(this.job)this.job.B.free();this.B=this.job=null;this.f=null}
+  draw(t){const f=this.src?this.src.f:this.f;if(!f)return false;const x=this.x,k=this.cv.width/1000;x.setTransform(k,0,0,k,0,0);
+    try{f(x,t)}catch(e){console.error(this.w.k,e);if(this.src)this.src=null;else{this.drop();this.bad=this.px}return false}
+    this.drawn=this.painted=true;this.used=performance.now();return true}
+}
+const LOG=[],RM=matchMedia('(prefers-reduced-motion: reduce)'),clock=now=>RM.matches?14:now/1000;
+
+const grid=document.getElementById('grid'),dlg=document.getElementById('dlg'),bigCv=document.getElementById('bc'),bigBox=bigCv.parentElement;
 grid.insertAdjacentHTML('beforeend',WONDERS.map((w,i)=>`<figure class="w"><button class="pic" type="button" data-i="${i}" aria-label="Open ${w.name}: ${w.alt}"><canvas width="1" height="1"></canvas></button><figcaption><b>${w.name}</b><span>${w.place}, ${w.date}</span></figcaption></figure>`).join(''));
 
-const scenes=[...grid.querySelectorAll('canvas')].map((cv,i)=>new Scene(WONDERS[i],cv));
+const NW=WONDERS.length,scenes=[...grid.querySelectorAll('canvas')].map((cv,i)=>new Scene(WONDERS[i],cv));
+// Only plates on screen animate. The others are built ahead of time, nearest
+// first, while they fit in the memory budget (see nextWork).
 const visible=new Set();
-const io=new IntersectionObserver(es=>{for(const e of es){const s=scenes[+e.target.dataset.i];if(e.isIntersecting)visible.add(s);else visible.delete(s)}},{rootMargin:'120px'});
+const io=new IntersectionObserver(es=>{for(const e of es){const s=scenes[+e.target.dataset.i];if(e.isIntersecting)visible.add(s);else visible.delete(s)}evict();kick()});
 grid.querySelectorAll('.pic').forEach(b=>io.observe(b));
 
+// ---- large view -------------------------------------------------------------
 let big=null,cur=-1,lastFocus=null;
+// Opening pushes one history entry, so the phone back gesture closes the
+// large view instead of leaving the page; Previous/Next only replace it.
+let pushed=false;
 function openW(i,fromHash){
+  const wasOpen=dlg.open;
   cur=(i+WONDERS.length)%WONDERS.length;const w=WONDERS[cur];
   document.getElementById('dn').textContent=w.name;
   document.getElementById('dm').textContent=`${w.place}, ${w.date}`;
@@ -50,36 +87,117 @@ function openW(i,fromHash){
   document.getElementById('dh').textContent=w.ht;
   document.getElementById('df').textContent=w.fate;
   bigCv.setAttribute('aria-label',w.alt);
-  bigCv.width=bigCv.height=1;big=new Scene(w,bigCv);
   if(!dlg.open){lastFocus=document.activeElement;dlg.showModal()}
-  dlg.scrollTop=0;big.measure(performance.now());// built on the next frame, so the dialog paints first
-  if(!fromHash)try{history.replaceState(null,'','#'+w.id)}catch(e){}
+  dlg.scrollTop=0;
+  if(big)big.drop();
+  big=new Scene(w,bigCv);big.measure(performance.now());
+  // On phones the plate and the large view are about the same size, so the
+  // large view draws with the plate's build instead of making its own.
+  const g=scenes[cur];g.measure(performance.now());
+  if(big.want&&g.want>=big.want*.85)big.src=g;
+  // until it is ready, show the plate's last frame scaled up rather than a blank
+  bigCv.width=bigCv.height=big.want||1;
+  if(g.painted&&big.want){const x=big.x;x.setTransform(1,0,0,1,0,0);x.drawImage(g.cv,0,0,big.want,big.want)}
+  if(big.src&&g.f)big.draw(clock(performance.now()));
+  evict();kick();
+  if(!fromHash)try{if(!wasOpen&&!pushed){history.pushState({wonder:w.id},'','#'+w.id);pushed=true}else history.replaceState(history.state,'','#'+w.id)}catch(e){}
 }
 function closeW(){if(dlg.open)dlg.close()}
-dlg.addEventListener('close',()=>{const b=grid.querySelector(`.pic[data-i="${cur}"]`);big=null;cur=-1;bigCv.width=bigCv.height=1;
-  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}(b||lastFocus)?.focus?.()});
+dlg.addEventListener('close',()=>{const b=grid.querySelector(`.pic[data-i="${cur}"]`);if(big)big.drop();big=null;cur=-1;bigCv.width=bigCv.height=1;
+  try{if(pushed){pushed=false;history.back()}else history.replaceState(null,'',location.pathname+location.search)}catch(e){}(b||lastFocus)?.focus?.();kick()});
 grid.addEventListener('click',e=>{const b=e.target.closest('.pic');if(b)openW(+b.dataset.i)});
 document.getElementById('pv').addEventListener('click',()=>openW(cur-1));
 document.getElementById('nx').addEventListener('click',()=>openW(cur+1));
 document.getElementById('cl').addEventListener('click',closeW);
 dlg.addEventListener('click',e=>{if(e.target===dlg)closeW()});
 dlg.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();openW(cur-1)}else if(e.key==='ArrowRight'){e.preventDefault();openW(cur+1)}});
-function fromHash(){const id=location.hash.slice(1),i=WONDERS.findIndex(w=>w.id===id);if(i>=0)openW(i,true);else if(id==='')closeW()}
+function fromHash(){const id=location.hash.slice(1),i=WONDERS.findIndex(w=>w.id===id);if(i>=0)openW(i,true);else if(id===''){pushed=false;closeW()}}
 window.addEventListener('hashchange',fromHash);
 
-// One loop for every live canvas; builds at most one scene per frame.
-const RM=matchMedia('(prefers-reduced-motion: reduce)');
-function tick(now){
-  const t=RM.matches?14:now/1000,live=big?[big]:[...visible];
-  let built=false;
-  for(const s of live){s.measure(now);if(s.stale(now)&&!built){s.build();built=true}}
-  for(const s of live){if(!s.f)continue;if(RM.matches&&s.drawn)continue;s.draw(t)}
-  requestAnimationFrame(tick);
+// Swipe the large painting sideways for the previous or next wonder. Only a
+// mostly horizontal drag counts; vertical drags scroll the dialog as usual.
+bigBox.style.touchAction='pan-y pinch-zoom';
+{let sx=0,sy=0,mode=0,dx=0;// mode 0 idle, 1 undecided, 2 horizontal, -1 vertical
+  const ease='cubic-bezier(.2,.7,.3,1)',anim=(k,ms)=>{if(!RM.matches&&bigCv.animate)bigCv.animate(k,{duration:ms,easing:ease})};
+  const reset=()=>{if(mode===2&&dx){const f=bigCv.style.transform;bigCv.style.transform='';anim([{transform:f},{transform:'none'}],180)}mode=0;dx=0};
+  bigBox.addEventListener('touchstart',e=>{if(e.touches.length!==1){reset();return}sx=e.touches[0].clientX;sy=e.touches[0].clientY;mode=1;dx=0},{passive:true});
+  bigBox.addEventListener('touchmove',e=>{if(mode<1)return;if(e.touches.length!==1){reset();return}
+    const ddx=e.touches[0].clientX-sx,ddy=e.touches[0].clientY-sy;
+    if(mode===1&&Math.hypot(ddx,ddy)>10)mode=Math.abs(ddx)>Math.abs(ddy)*1.2?2:-1;
+    if(mode===2){dx=ddx;if(!RM.matches)bigCv.style.transform=`translateX(${(dx*.35).toFixed(1)}px)`}},{passive:true});
+  bigBox.addEventListener('touchend',e=>{if(mode!==2){mode=0;return}
+    const t=e.changedTouches[0],ddx=t.clientX-sx,ddy=t.clientY-sy;
+    if(Math.abs(ddx)>=50&&Math.abs(ddx)>Math.abs(ddy)*1.2){const d=ddx<0?1:-1;bigCv.style.transform='';mode=0;dx=0;
+      openW(cur+d);anim([{transform:`translateX(${d*56}px)`,opacity:.35},{transform:'none',opacity:1}],240)}
+    else reset()},{passive:true});
+  bigBox.addEventListener('touchcancel',reset,{passive:true});
 }
-const repaint=()=>{for(const s of scenes)s.drawn=false;if(big)big.drawn=false};
+
+// ---- scheduling -------------------------------------------------------------
+// One rAF loop draws the live canvases. Build work runs in a separate task
+// after the frame, one slice per frame: big if a blank canvas is waiting,
+// small for building ahead. Nothing runs while the page is hidden.
+const total=()=>scenes.reduce((a,s)=>a+s.bytes(),0)+(big&&!big.src?big.bytes():0);
+const gap=s=>{const r=s.cv.getBoundingClientRect();return r.bottom<0?-r.bottom:r.top>innerHeight?r.top-innerHeight:0};
+function evict(){
+  let tot=total();if(tot<=BUDGET)return;
+  const keep=new Set(big?[big.src,scenes[(cur+1)%NW],scenes[(cur+NW-1)%NW]]:visible);
+  // farthest from the screen first (behind the dialog: least recently drawn)
+  const c=scenes.filter(s=>s.B&&!keep.has(s)).map(s=>[s,big?-s.used:gap(s)]).sort((a,b)=>b[1]-a[1]);
+  for(const[s]of c){if(tot<=BUDGET)break;tot-=s.bytes();s.drop()}
+}
+// What to work on next, and for how long (ms) per slice. Visible blank plates
+// come first, then visible plates being resized, then plates nearest the
+// screen. Off-screen plates are only built once the resolution is settled
+// and while they fit in the memory budget; a plate that is already built is
+// only rebuilt (e.g. after a resize) once it is visible.
+let settled=LOW;setTimeout(()=>{settled=true;kick()},3000);
+function nextWork(now){
+  if(big){const s=big.src||big;if(s.busy(now))return[s,!s.painted&&!big.painted?60:16];
+    // build the neighbours ahead too, when they can share the plate's build
+    if(big.src)for(const d of[1,-1]){const g=scenes[(cur+d+NW)%NW];g.measure(now);if(g.job||!g.f&&g.busy(now))return[g,6]}
+    return null}
+  let best=null,bp=1e9,room=-1;
+  for(const s of scenes){const v=visible.has(s);
+    if(!v){if(!settled||s.f&&!s.job)continue;
+      if(!s.job){if(room<0){const b=scenes.reduce((m,o)=>Math.max(m,o.bytes()),0);room=BUDGET-total()>=b?1:0}if(!room)continue}
+      s.measure(now)}
+    if(!s.busy(now)||s.f&&!s.job&&now-lastScroll<250)continue;// resizes wait for scrolling to stop
+    const d=gap(s),p=v?(s.painted?1:0):2+Math.max(0,d-(s.job?innerHeight:0));
+    if(p<bp){bp=p;best=[s,v?(s.painted?12:60):6]}}
+  return best;
+}
+let pumpQ=0,worked=0,idle=0;
+function pump(){pumpQ=0;const now=performance.now(),w=nextWork(now);if(!w)return;const[s,ms]=w;worked=1;
+  if(!s.job){s.start();return}// the scene's own drawing code: one task, the rest is sliced
+  if(s.step(now+(idle?Math.max(ms,24):ms)))evict();// longer slices when nothing is animating
+}
+function kick(){if(!raf&&!document.hidden)raf=requestAnimationFrame(tick)}
+let raf=0,lastT=0,ivs=[],minIv=1e9;
+function tick(now){
+  raf=0;if(document.hidden){lastT=0;return}
+  const t=clock(now),live=big?[big]:[...visible];let drew=0;
+  for(const s of live){s.measure(now);if(s.src&&s.cv.width!==s.want&&s.want){s.cv.width=s.cv.height=s.want;s.drawn=false}}
+  for(const s of live){if(RM.matches&&s.drawn)continue;if(s.draw(t))drew++}
+  // too slow to animate at full resolution? (ignores frames with build work,
+  // and judges against the display's own rate so 30 Hz power saving is fine)
+  if(drew&&lastT&&!worked&&!LOW){const iv=now-lastT;minIv=Math.min(minIv,iv);ivs.push(iv);
+    if(ivs.length>=60){ivs.sort((a,b)=>a-b);if(ivs[30]>Math.max(22,minIv*1.45)){LOW=true;LOG.push({low:Math.round(now)})}ivs=[];settled=true}}
+  lastT=drew?now:0;worked=0;
+  if(!pumpQ&&nextWork(now)){pumpQ=1;idle=!drew;setTimeout(pump,0)}
+  if(drew||pumpQ||live.length)raf=requestAnimationFrame(tick);
+}
+document.addEventListener('visibilitychange',()=>{lastT=0;ivs=[];kick()});
+const repaint=()=>{for(const s of scenes)s.drawn=false;if(big)big.drawn=false;kick()};
 RM.addEventListener?RM.addEventListener('change',repaint):RM.addListener(repaint);
-requestAnimationFrame(tick);
+let lastScroll=0;addEventListener('scroll',()=>{lastScroll=performance.now()},{passive:true});
+addEventListener('resize',kick);
+kick();
 fromHash();
 
-// Debug hook used by tools/shot.mjs: render one scene at a size and time.
-window.__wonders={keys:WONDERS.map(w=>w.k),render(k,px,t){const w=WONDERS.find(v=>v.k===k);const cv=document.createElement('canvas');const s=new Scene(w,cv);s.want=px;s.build();if(!s.f)return null;s.draw(t);return cv.toDataURL('image/png')}};
+// Debug hooks used by tools/shot.mjs: render one scene at a size and time.
+window.__wonders={keys:WONDERS.map(w=>w.k),log:LOG,
+  render(k,px,t){const w=WONDERS.find(v=>v.k===k);if(!w)return null;const s=new Scene(w,document.createElement('canvas'));s.want=px;s.start();if(!s.job)return null;
+    try{s.job.B.flush()}catch(e){console.error(k,e);s.drop();return null}s.commit(t);const u=s.f?s.cv.toDataURL('image/png'):null;s.drop();s.cv.width=s.cv.height=0;return u},
+  stats(){return{low:LOW,budgetMB:BUDGET/1048576,layerMB:+(total()/1048576).toFixed(1),built:scenes.filter(s=>s.f).map(s=>s.w.k),pending:scenes.filter(s=>s.job).map(s=>s.w.k),big:big&&{k:big.w.k,shared:!!big.src,px:big.want,ready:!!(big.src?big.src.f:big.f)}}},
+  setBudget(mb){BUDGET=mb*1048576;evict()}};

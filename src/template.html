@@ -2,46 +2,75 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Seven Wonders in Motion</title>
+<meta name="description" content="All seven wonders of the ancient world as small animated gouache paintings, painted live in your browser by code, with no photographs and no image models.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141619" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Seven Wonders in Motion">
+<meta property="og:description" content="All seven wonders of the ancient world, drawn and set in motion: seven living gouache paintings made entirely with code.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Seven Wonders in Motion">
+<meta name="twitter:description" content="All seven wonders of the ancient world, drawn and set in motion: seven living gouache paintings made entirely with code.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f3ebd8'/%3E%3Cpath d='M16 5 3 27h26z' fill='%23d6a35b'/%3E%3Cpath d='M16 5l5 22h8z' fill='%239c6a35'/%3E%3Ccircle cx='25' cy='8' r='3' fill='%23e9b949'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Instrument+Sans:wght@400;500&display=swap" rel="stylesheet">
+<!-- Fonts load without blocking first paint; system fonts show until they arrive. -->
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Instrument+Sans:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Instrument+Sans:wght@400;500&display=swap" rel="stylesheet"></noscript>
 <style>
 /* VOICE occasion: a quiet picture-book portfolio, the paintings do the talking
    IDEA a set of seven hand-pulled print plates laid out on a table with their title card
    PICTURE seven living gouache scenes, one per wonder, each a 1000-unit canvas painting
    COLOUR warm white table, cream paper plates, lapis ink for focus; deep slate at night
    TYPE Newsreader for titles and names, Instrument Sans for small captions
-   LAYOUT 4 columns (title card + 7 plates) on laptops, 2 at 720px, 1 on phones */
-:root{color-scheme:light dark;--bg:light-dark(#f7f4ed,#141619);--ink:light-dark(#24211d,#ece6da);--mute:light-dark(#6b6358,#a59d90);--card:light-dark(#fffdf8,#1d2024);--edge:light-dark(#e3dccd,#2c3036);--acc:light-dark(#2a5aa3,#8fb3ea)}
+   LAYOUT 4 columns (title card + 7 plates) on laptops, 2 at 720px, 1 on phones;
+          the large view is a full-screen sheet on phones with a sticky Previous/Next bar */
+/* Colours: plain values (no light-dark(), which older iOS/Android drop entirely).
+   Order: light default, dark via the media query, then data-theme wins over both. */
+:root{color-scheme:light dark;--bg:#f7f4ed;--ink:#24211d;--mute:#6b6358;--card:#fffdf8;--edge:#e3dccd;--acc:#2a5aa3;--lift:rgba(40,30,15,.14)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141619;--ink:#ece6da;--mute:#a59d90;--card:#1d2024;--edge:#2c3036;--acc:#8fb3ea;--lift:rgba(0,0,0,.4)}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#141619;--ink:#ece6da;--mute:#a59d90;--card:#1d2024;--edge:#2c3036;--acc:#8fb3ea;--lift:rgba(0,0,0,.4)}
 :root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
-main{padding:clamp(16px,3vw,40px) max(16px,3vw) 8px}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;overflow-x:clip}
+button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+/* While the large view is open the page behind it does not scroll (iOS scroll-chains through the backdrop otherwise). */
+html:has(dialog[open]){overflow:hidden;scrollbar-gutter:stable}
+/* Side gutters keep clear of the notch in landscape (viewport-fit=cover). */
+main{padding:clamp(16px,3vw,40px) max(16px,3vw) 8px;padding-left:max(16px,3vw,env(safe-area-inset-left,0px));padding-right:max(16px,3vw,env(safe-area-inset-right,0px))}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.6vw,22px);max-width:1480px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:clamp(18px,1.8vw,28px);display:flex;flex-direction:column;gap:14px}
-h1{font:500 clamp(22px,1.95vw,34px)/1.08 Newsreader,Georgia,serif;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font:500 clamp(22px,1.95vw,34px)/1.08 Newsreader,Georgia,"Times New Roman",serif;letter-spacing:-.02em;margin:0;text-wrap:balance}
 .card p{margin:0;color:var(--mute);font-size:clamp(13px,1vw,15px);line-height:1.45}
 .card .by{border-top:1px solid var(--edge);padding-top:12px;margin-top:auto}
 .w{margin:0;display:flex;flex-direction:column;gap:10px}
-.pic{display:block;width:100%;aspect-ratio:1;padding:0;border:1px solid var(--edge);border-radius:6px;background:#f3ebd8;overflow:hidden;cursor:zoom-in;transition:transform .25s ease,box-shadow .25s ease}
-.pic:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(40,30,15,.14)}
+.pic{display:block;width:100%;height:auto;aspect-ratio:1;padding:0;border:1px solid var(--edge);border-radius:6px;background:#f3ebd8;overflow:hidden;cursor:zoom-in;transition:transform .25s ease,box-shadow .25s ease;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+@media(hover:hover) and (pointer:fine){.pic:hover{transform:translateY(-2px);box-shadow:0 6px 18px var(--lift)}}
+.pic:active{transform:scale(.985);transition-duration:.08s}
 .pic:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 .pic canvas{display:block;width:100%;height:100%}
 figcaption{display:flex;flex-direction:column;gap:1px;padding:0 2px}
-figcaption b{font:500 18px/1.25 Newsreader,Georgia,serif}
+figcaption b{font:500 18px/1.25 Newsreader,Georgia,"Times New Roman",serif}
 figcaption span{font-size:14px;color:var(--mute)}
-footer{max-width:calc(1480px + 2*max(16px,3vw));margin:0 auto;padding:18px max(16px,3vw) 36px;color:var(--mute);font-size:14px}
-dialog{border:0;padding:0;border-radius:14px;background:var(--card);color:var(--ink);width:min(1240px,96vw);max-height:94vh;overflow:auto}
+footer{max-width:calc(1480px + 2*max(16px,3vw));margin:0 auto;padding:18px max(16px,3vw) 36px;padding-left:max(16px,3vw,env(safe-area-inset-left,0px));padding-right:max(16px,3vw,env(safe-area-inset-right,0px));padding-bottom:calc(36px + env(safe-area-inset-bottom,0px));color:var(--mute);font-size:14px}
+/* Large view. vh first, then dvh/svh where supported: the painting is sized from svh so
+   the iOS URL bar showing or hiding never resizes (and so never rebuilds) its canvas. */
+dialog{border:0;padding:0;border-radius:14px;background:var(--card);color:var(--ink);width:min(1240px,96vw);max-width:96vw;max-height:94vh;max-height:94dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 dialog::backdrop{background:rgba(18,16,13,.72)}
-.dv{display:flex;gap:clamp(16px,2vw,28px);padding:clamp(12px,1.6vw,20px)}
-.big{flex:none;width:min(86vh,calc(96vw - 400px));aspect-ratio:1;border-radius:8px;overflow:hidden;background:#f3ebd8}
+dialog[open]{animation:rise .22s cubic-bezier(.2,.7,.3,1)}
+dialog[open]::backdrop{animation:fade .22s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+@keyframes fade{from{opacity:0}}
+.dv{--dp:clamp(12px,1.6vw,20px);--tp:0px;display:flex;gap:clamp(16px,2vw,28px);padding:var(--dp)}
+.big{flex:none;align-self:flex-start;width:min(86vh,calc(96vw - 400px));width:min(86svh,calc(96vw - 400px));aspect-ratio:1;border-radius:8px;overflow:hidden;background:#f3ebd8}
 .big canvas{display:block;width:100%;height:100%}
 .dt{flex:1;display:flex;flex-direction:column;gap:12px;padding:8px 6px 6px 0;min-width:240px}
-.dt h2{font:500 clamp(26px,2.4vw,34px)/1.08 Newsreader,Georgia,serif;letter-spacing:-.02em;margin:24px 0 0;text-wrap:balance}
+.dt h2{font:500 clamp(26px,2.4vw,34px)/1.08 Newsreader,Georgia,"Times New Roman",serif;letter-spacing:-.02em;margin:24px 0 0;padding-right:48px;text-wrap:balance}
 .dm{margin:0;color:var(--mute)}
 #dx{margin:4px 0 0;max-width:62ch}
 dl{margin:6px 0 0;display:grid;gap:10px}
@@ -49,14 +78,40 @@ dl div{border-top:1px solid var(--edge);padding-top:9px}
 dt{font-size:14px;color:var(--mute)}
 dd{margin:0}
 .nav{display:flex;gap:10px;margin-top:auto;padding-top:14px}
-.nav button,.x{font:500 15px "Instrument Sans",sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--edge);background:transparent;color:var(--ink);cursor:pointer}
-.nav button:hover,.x:hover{border-color:var(--acc);color:var(--acc)}
-.x{position:sticky;top:12px;float:right;z-index:2;margin:12px 12px -56px 0;width:44px;padding:0;font-size:22px;line-height:1;background:var(--card)}
+.nav button,.x{font:500 15px "Instrument Sans",system-ui,-apple-system,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--edge);background:transparent;color:var(--ink);cursor:pointer;-webkit-user-select:none;user-select:none}
+@media(hover:hover) and (pointer:fine){.nav button:hover,.x:hover{border-color:var(--acc);color:var(--acc)}}
+.nav button:active,.x:active{background:var(--edge)}
+.x{position:sticky;top:12px;float:right;z-index:2;margin:12px 12px -56px 0;width:44px;padding:0;font-size:22px;line-height:1;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.12)}
 @media(max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card h1{font-size:clamp(26px,3.6vw,38px)}.card p{font-size:15px}}
-@media(max-width:860px){.dv{flex-direction:column}.big{width:min(100%,calc(94vh - 40px));margin:0 auto}.dt{min-width:0;padding:0 4px 6px}.dt h2{margin-top:4px}}
-@media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}.card h1{font-size:28px}}
-@media(max-height:520px) and (orientation:landscape){.dv{flex-direction:row}.big{width:min(86vh,50vw);margin:0}.dt{padding:0 56px 6px 0}.dt h2{margin-top:4px}}
-@media(prefers-reduced-motion:reduce){.pic{transition:none}.pic:hover{transform:none}}
+/* Stacked large view (tablet portrait, phones): Previous/Next stay pinned to the bottom. */
+@media(max-width:860px){
+  .dv{flex-direction:column;--tp:4px}.big{width:min(100%,calc(94vh - 40px));width:min(100%,calc(94svh - 40px));margin:0 auto;align-self:center}
+  .dt{min-width:0;padding:0 var(--tp)}.dt h2{margin-top:4px;padding-right:0}
+  .nav{position:sticky;bottom:0;z-index:1;margin:auto calc(-1*(var(--tp) + var(--dp))) calc(-1*var(--dp));padding:12px calc(var(--tp) + var(--dp));padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--edge)}
+  .nav button{flex:1}
+}
+/* Phones, portrait: the large view becomes a full-screen sheet with the painting edge to edge. */
+@media(max-width:560px){
+  .grid{grid-template-columns:minmax(0,1fr)}.card h1{font-size:28px}
+  dialog{inset:0;margin:0;width:100%;max-width:100%;height:100%;max-height:100%;border-radius:0}
+  .dv{--dp:0px;--tp:16px;min-height:100%;gap:16px;padding-top:env(safe-area-inset-top,0px)}
+  .big{width:100%;border-radius:0}
+  .dt{padding:0 max(var(--tp),env(safe-area-inset-right,0px)) 0 max(var(--tp),env(safe-area-inset-left,0px))}
+  .x{top:calc(12px + env(safe-area-inset-top,0px));margin:calc(12px + env(safe-area-inset-top,0px)) 12px calc(-56px - env(safe-area-inset-top,0px)) 0}
+}
+@supports(height:100dvh){@media(max-width:560px){dialog{height:100dvh;max-height:100dvh}}}
+@media(max-width:360px){.card h1{font-size:26px}}
+/* Phones, landscape: full-screen sheet, painting pinned on the left, text scrolls beside it. */
+@media(max-height:520px) and (orientation:landscape){
+  dialog{inset:0;margin:0;width:100%;max-width:100%;height:100%;max-height:100%;border-radius:0}
+  .dv{flex-direction:row;--dp:12px;--tp:0px;gap:18px;min-height:100%;padding:12px max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px))}
+  .big{position:sticky;top:12px;align-self:flex-start;width:min(calc(100vh - 24px),50vw);width:min(calc(100svh - 24px),50vw);margin:0;border-radius:8px}
+  .dt{padding:0;min-width:0}.dt h2{margin-top:6px;padding-right:52px}
+  .nav{position:sticky;bottom:0;z-index:1;margin:auto 0 0;padding:10px 0;padding-bottom:max(10px,env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--edge)}.nav button{flex:1}
+  .x{top:12px;margin:12px max(12px,env(safe-area-inset-right,0px)) -56px 0}
+}
+@supports(height:100dvh){@media(max-height:520px) and (orientation:landscape){dialog{height:100dvh;max-height:100dvh}}}
+@media(prefers-reduced-motion:reduce){.pic,dialog[open],dialog[open]::backdrop{transition:none;animation:none}.pic:hover,.pic:active{transform:none}}
 </style>
 </head>
 <body>

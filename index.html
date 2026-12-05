@@ -2,46 +2,75 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Seven Wonders in Motion</title>
+<meta name="description" content="All seven wonders of the ancient world as small animated gouache paintings, painted live in your browser by code, with no photographs and no image models.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141619" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Seven Wonders in Motion">
+<meta property="og:description" content="All seven wonders of the ancient world, drawn and set in motion: seven living gouache paintings made entirely with code.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Seven Wonders in Motion">
+<meta name="twitter:description" content="All seven wonders of the ancient world, drawn and set in motion: seven living gouache paintings made entirely with code.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f3ebd8'/%3E%3Cpath d='M16 5 3 27h26z' fill='%23d6a35b'/%3E%3Cpath d='M16 5l5 22h8z' fill='%239c6a35'/%3E%3Ccircle cx='25' cy='8' r='3' fill='%23e9b949'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Instrument+Sans:wght@400;500&display=swap" rel="stylesheet">
+<!-- Fonts load without blocking first paint; system fonts show until they arrive. -->
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Instrument+Sans:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Instrument+Sans:wght@400;500&display=swap" rel="stylesheet"></noscript>
 <style>
 /* VOICE occasion: a quiet picture-book portfolio, the paintings do the talking
    IDEA a set of seven hand-pulled print plates laid out on a table with their title card
    PICTURE seven living gouache scenes, one per wonder, each a 1000-unit canvas painting
    COLOUR warm white table, cream paper plates, lapis ink for focus; deep slate at night
    TYPE Newsreader for titles and names, Instrument Sans for small captions
-   LAYOUT 4 columns (title card + 7 plates) on laptops, 2 at 720px, 1 on phones */
-:root{color-scheme:light dark;--bg:light-dark(#f7f4ed,#141619);--ink:light-dark(#24211d,#ece6da);--mute:light-dark(#6b6358,#a59d90);--card:light-dark(#fffdf8,#1d2024);--edge:light-dark(#e3dccd,#2c3036);--acc:light-dark(#2a5aa3,#8fb3ea)}
+   LAYOUT 4 columns (title card + 7 plates) on laptops, 2 at 720px, 1 on phones;
+          the large view is a full-screen sheet on phones with a sticky Previous/Next bar */
+/* Colours: plain values (no light-dark(), which older iOS/Android drop entirely).
+   Order: light default, dark via the media query, then data-theme wins over both. */
+:root{color-scheme:light dark;--bg:#f7f4ed;--ink:#24211d;--mute:#6b6358;--card:#fffdf8;--edge:#e3dccd;--acc:#2a5aa3;--lift:rgba(40,30,15,.14)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141619;--ink:#ece6da;--mute:#a59d90;--card:#1d2024;--edge:#2c3036;--acc:#8fb3ea;--lift:rgba(0,0,0,.4)}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#141619;--ink:#ece6da;--mute:#a59d90;--card:#1d2024;--edge:#2c3036;--acc:#8fb3ea;--lift:rgba(0,0,0,.4)}
 :root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
-main{padding:clamp(16px,3vw,40px) max(16px,3vw) 8px}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;overflow-x:clip}
+button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+/* While the large view is open the page behind it does not scroll (iOS scroll-chains through the backdrop otherwise). */
+html:has(dialog[open]){overflow:hidden;scrollbar-gutter:stable}
+/* Side gutters keep clear of the notch in landscape (viewport-fit=cover). */
+main{padding:clamp(16px,3vw,40px) max(16px,3vw) 8px;padding-left:max(16px,3vw,env(safe-area-inset-left,0px));padding-right:max(16px,3vw,env(safe-area-inset-right,0px))}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.6vw,22px);max-width:1480px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:clamp(18px,1.8vw,28px);display:flex;flex-direction:column;gap:14px}
-h1{font:500 clamp(22px,1.95vw,34px)/1.08 Newsreader,Georgia,serif;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font:500 clamp(22px,1.95vw,34px)/1.08 Newsreader,Georgia,"Times New Roman",serif;letter-spacing:-.02em;margin:0;text-wrap:balance}
 .card p{margin:0;color:var(--mute);font-size:clamp(13px,1vw,15px);line-height:1.45}
 .card .by{border-top:1px solid var(--edge);padding-top:12px;margin-top:auto}
 .w{margin:0;display:flex;flex-direction:column;gap:10px}
-.pic{display:block;width:100%;aspect-ratio:1;padding:0;border:1px solid var(--edge);border-radius:6px;background:#f3ebd8;overflow:hidden;cursor:zoom-in;transition:transform .25s ease,box-shadow .25s ease}
-.pic:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(40,30,15,.14)}
+.pic{display:block;width:100%;height:auto;aspect-ratio:1;padding:0;border:1px solid var(--edge);border-radius:6px;background:#f3ebd8;overflow:hidden;cursor:zoom-in;transition:transform .25s ease,box-shadow .25s ease;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+@media(hover:hover) and (pointer:fine){.pic:hover{transform:translateY(-2px);box-shadow:0 6px 18px var(--lift)}}
+.pic:active{transform:scale(.985);transition-duration:.08s}
 .pic:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 .pic canvas{display:block;width:100%;height:100%}
 figcaption{display:flex;flex-direction:column;gap:1px;padding:0 2px}
-figcaption b{font:500 18px/1.25 Newsreader,Georgia,serif}
+figcaption b{font:500 18px/1.25 Newsreader,Georgia,"Times New Roman",serif}
 figcaption span{font-size:14px;color:var(--mute)}
-footer{max-width:calc(1480px + 2*max(16px,3vw));margin:0 auto;padding:18px max(16px,3vw) 36px;color:var(--mute);font-size:14px}
-dialog{border:0;padding:0;border-radius:14px;background:var(--card);color:var(--ink);width:min(1240px,96vw);max-height:94vh;overflow:auto}
+footer{max-width:calc(1480px + 2*max(16px,3vw));margin:0 auto;padding:18px max(16px,3vw) 36px;padding-left:max(16px,3vw,env(safe-area-inset-left,0px));padding-right:max(16px,3vw,env(safe-area-inset-right,0px));padding-bottom:calc(36px + env(safe-area-inset-bottom,0px));color:var(--mute);font-size:14px}
+/* Large view. vh first, then dvh/svh where supported: the painting is sized from svh so
+   the iOS URL bar showing or hiding never resizes (and so never rebuilds) its canvas. */
+dialog{border:0;padding:0;border-radius:14px;background:var(--card);color:var(--ink);width:min(1240px,96vw);max-width:96vw;max-height:94vh;max-height:94dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 dialog::backdrop{background:rgba(18,16,13,.72)}
-.dv{display:flex;gap:clamp(16px,2vw,28px);padding:clamp(12px,1.6vw,20px)}
-.big{flex:none;width:min(86vh,calc(96vw - 400px));aspect-ratio:1;border-radius:8px;overflow:hidden;background:#f3ebd8}
+dialog[open]{animation:rise .22s cubic-bezier(.2,.7,.3,1)}
+dialog[open]::backdrop{animation:fade .22s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+@keyframes fade{from{opacity:0}}
+.dv{--dp:clamp(12px,1.6vw,20px);--tp:0px;display:flex;gap:clamp(16px,2vw,28px);padding:var(--dp)}
+.big{flex:none;align-self:flex-start;width:min(86vh,calc(96vw - 400px));width:min(86svh,calc(96vw - 400px));aspect-ratio:1;border-radius:8px;overflow:hidden;background:#f3ebd8}
 .big canvas{display:block;width:100%;height:100%}
 .dt{flex:1;display:flex;flex-direction:column;gap:12px;padding:8px 6px 6px 0;min-width:240px}
-.dt h2{font:500 clamp(26px,2.4vw,34px)/1.08 Newsreader,Georgia,serif;letter-spacing:-.02em;margin:24px 0 0;text-wrap:balance}
+.dt h2{font:500 clamp(26px,2.4vw,34px)/1.08 Newsreader,Georgia,"Times New Roman",serif;letter-spacing:-.02em;margin:24px 0 0;padding-right:48px;text-wrap:balance}
 .dm{margin:0;color:var(--mute)}
 #dx{margin:4px 0 0;max-width:62ch}
 dl{margin:6px 0 0;display:grid;gap:10px}
@@ -49,14 +78,40 @@ dl div{border-top:1px solid var(--edge);padding-top:9px}
 dt{font-size:14px;color:var(--mute)}
 dd{margin:0}
 .nav{display:flex;gap:10px;margin-top:auto;padding-top:14px}
-.nav button,.x{font:500 15px "Instrument Sans",sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--edge);background:transparent;color:var(--ink);cursor:pointer}
-.nav button:hover,.x:hover{border-color:var(--acc);color:var(--acc)}
-.x{position:sticky;top:12px;float:right;z-index:2;margin:12px 12px -56px 0;width:44px;padding:0;font-size:22px;line-height:1;background:var(--card)}
+.nav button,.x{font:500 15px "Instrument Sans",system-ui,-apple-system,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--edge);background:transparent;color:var(--ink);cursor:pointer;-webkit-user-select:none;user-select:none}
+@media(hover:hover) and (pointer:fine){.nav button:hover,.x:hover{border-color:var(--acc);color:var(--acc)}}
+.nav button:active,.x:active{background:var(--edge)}
+.x{position:sticky;top:12px;float:right;z-index:2;margin:12px 12px -56px 0;width:44px;padding:0;font-size:22px;line-height:1;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.12)}
 @media(max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card h1{font-size:clamp(26px,3.6vw,38px)}.card p{font-size:15px}}
-@media(max-width:860px){.dv{flex-direction:column}.big{width:min(100%,calc(94vh - 40px));margin:0 auto}.dt{min-width:0;padding:0 4px 6px}.dt h2{margin-top:4px}}
-@media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}.card h1{font-size:28px}}
-@media(max-height:520px) and (orientation:landscape){.dv{flex-direction:row}.big{width:min(86vh,50vw);margin:0}.dt{padding:0 56px 6px 0}.dt h2{margin-top:4px}}
-@media(prefers-reduced-motion:reduce){.pic{transition:none}.pic:hover{transform:none}}
+/* Stacked large view (tablet portrait, phones): Previous/Next stay pinned to the bottom. */
+@media(max-width:860px){
+  .dv{flex-direction:column;--tp:4px}.big{width:min(100%,calc(94vh - 40px));width:min(100%,calc(94svh - 40px));margin:0 auto;align-self:center}
+  .dt{min-width:0;padding:0 var(--tp)}.dt h2{margin-top:4px;padding-right:0}
+  .nav{position:sticky;bottom:0;z-index:1;margin:auto calc(-1*(var(--tp) + var(--dp))) calc(-1*var(--dp));padding:12px calc(var(--tp) + var(--dp));padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--edge)}
+  .nav button{flex:1}
+}
+/* Phones, portrait: the large view becomes a full-screen sheet with the painting edge to edge. */
+@media(max-width:560px){
+  .grid{grid-template-columns:minmax(0,1fr)}.card h1{font-size:28px}
+  dialog{inset:0;margin:0;width:100%;max-width:100%;height:100%;max-height:100%;border-radius:0}
+  .dv{--dp:0px;--tp:16px;min-height:100%;gap:16px;padding-top:env(safe-area-inset-top,0px)}
+  .big{width:100%;border-radius:0}
+  .dt{padding:0 max(var(--tp),env(safe-area-inset-right,0px)) 0 max(var(--tp),env(safe-area-inset-left,0px))}
+  .x{top:calc(12px + env(safe-area-inset-top,0px));margin:calc(12px + env(safe-area-inset-top,0px)) 12px calc(-56px - env(safe-area-inset-top,0px)) 0}
+}
+@supports(height:100dvh){@media(max-width:560px){dialog{height:100dvh;max-height:100dvh}}}
+@media(max-width:360px){.card h1{font-size:26px}}
+/* Phones, landscape: full-screen sheet, painting pinned on the left, text scrolls beside it. */
+@media(max-height:520px) and (orientation:landscape){
+  dialog{inset:0;margin:0;width:100%;max-width:100%;height:100%;max-height:100%;border-radius:0}
+  .dv{flex-direction:row;--dp:12px;--tp:0px;gap:18px;min-height:100%;padding:12px max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px))}
+  .big{position:sticky;top:12px;align-self:flex-start;width:min(calc(100vh - 24px),50vw);width:min(calc(100svh - 24px),50vw);margin:0;border-radius:8px}
+  .dt{padding:0;min-width:0}.dt h2{margin-top:6px;padding-right:52px}
+  .nav{position:sticky;bottom:0;z-index:1;margin:auto 0 0;padding:10px 0;padding-bottom:max(10px,env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--edge)}.nav button{flex:1}
+  .x{top:12px;margin:12px max(12px,env(safe-area-inset-right,0px)) -56px 0}
+}
+@supports(height:100dvh){@media(max-height:520px) and (orientation:landscape){dialog{height:100dvh;max-height:100dvh}}}
+@media(prefers-reduced-motion:reduce){.pic,dialog[open],dialog[open]::backdrop{transition:none;animation:none}.pic:hover,.pic:active{transform:none}}
 </style>
 </head>
 <body>
@@ -127,45 +182,76 @@ for(let y=0;y<NT;y++)for(let x=0;x<NT;x++){const i=y*NT+x;
 // Flecks are painted paper-coloured (alpha kept), so a layer drawn over
 // moving water or a dark panel never shows what is behind it. The effect
 // is scaled by k so small thumbnails are not dirtier than the large view.
-function grain(c,amt=1,seed=1,k=1){
-  const W=c.width,H=c.height;if(!W||!H)return;
-  const sh=D>1.4?1:0,e=Math.min(1,(k/(sh?2:1))/.8),x=c.getContext('2d'),d=x.getImageData(0,0,W,H),p=d.data,ox=(seed*131)&511,oy=(seed*71)&511,th=.3*amt*e,br=30*amt*(.5+.5*e);
-  for(let y=0;y<H;y++){const r=(((y>>sh)+oy)&511)*NT;
-    for(let i=y*W*4,xx=0;xx<W;xx++,i+=4){const a=p[i+3];if(!a)continue;
-      const n=G1[r+(((xx>>sh)+ox)&511)];
+// q maps device pixels to noise texels: one texel per CSS pixel on HiDPI
+// screens (q=1/dpr), one per device pixel at 1x. grainRows() works on a
+// band of rows so a big layer can be textured over several short tasks.
+const nq=d=>d>1.4?1/d:1;
+function grainRows(c,amt,seed,k,q,y0,y1,col){
+  const W=c.width;if(!W||y1<=y0)return col;
+  const x=c.getContext('2d'),d=x.getImageData(0,y0,W,y1-y0),p=d.data,ox=(seed*131)&511,oy=(seed*71)&511,e=Math.min(1,k*q/.8),th=.3*amt*e,br=30*amt*(.5+.5*e);
+  if(!col){col=new Int32Array(W);for(let xx=0;xx<W;xx++)col[xx]=(Math.floor(xx*q)+ox)&511}
+  for(let y=y0,i=0;y<y1;y++){const r=((Math.floor(y*q)+oy)&511)*NT;
+    for(let xx=0;xx<W;xx++,i+=4){if(!p[i+3])continue;
+      const n=G1[r+col[xx]];
       if(n<th){const f=n/th,m=1-f*f*f;p[i]+=(244-p[i])*m;p[i+1]+=(236-p[i+1])*m;p[i+2]+=(218-p[i+2])*m}
       else{const v=(n-.5)*br;p[i]+=v;p[i+1]+=v;p[i+2]+=v}}}
-  x.putImageData(d,0,0);
+  x.putImageData(d,0,y0);return col;
 }
+function grain(c,amt=1,seed=1,k=1,q=nq(D)){grainRows(c,amt,seed,k,q,0,c.height)}
 // Track devicePixelRatio (zoom, moving between displays); scenes re-measure.
 (function watchDPR(){const q=matchMedia(`(resolution: ${window.devicePixelRatio||1}dppx)`),f=()=>{D=Math.min(window.devicePixelRatio||1,2);paperCache.clear();watchDPR()};q.addEventListener?q.addEventListener('change',f,{once:true}):q.addListener(f)})();
-// Cream paper with mottling and tooth, cached per pixel size.
+// Cream paper with mottling and tooth, cached per pixel size (last two kept).
 const paperCache=new Map();
-function paper(px){
-  if(paperCache.has(px))return paperCache.get(px);
+function paper(px,q=nq(D)){
+  const key=px+'/'+q;if(paperCache.has(key))return paperCache.get(key);
   const c=document.createElement('canvas');c.width=c.height=px;
-  const x=c.getContext('2d'),d=x.createImageData(px,px),p=d.data,sh=D>1.4?1:0;
-  for(let y=0;y<px;y++){const r1=((y>>sh)&511)*NT,r2=(((y>>sh)+77)&511)*NT;
-    for(let xx=0;xx<px;xx++){const i=(y*px+xx)*4,a=G2[r1+((xx>>sh)&511)],f=G1[r2+(((xx>>sh)+90)&511)],v=(a-.5)*12+(f-.5)*10;
+  const x=c.getContext('2d'),d=x.createImageData(px,px),p=d.data,col=new Int32Array(px);
+  for(let xx=0;xx<px;xx++)col[xx]=Math.floor(xx*q);
+  for(let y=0;y<px;y++){const yy=Math.floor(y*q),r1=(yy&511)*NT,r2=((yy+77)&511)*NT;
+    for(let xx=0;xx<px;xx++){const i=(y*px+xx)*4,cx=col[xx],a=G2[r1+(cx&511)],f=G1[r2+((cx+90)&511)],v=(a-.5)*12+(f-.5)*10;
       p[i]=244+v;p[i+1]=236+v;p[i+2]=218+v*1.15;p[i+3]=255}}
   x.putImageData(d,0,0);
-  for(const key of[...paperCache.keys()].slice(0,-1))paperCache.delete(key);
-  paperCache.set(px,c);return c;
+  for(const key of[...paperCache.keys()].slice(0,-1)){const o=paperCache.get(key);paperCache.delete(key);o.width=o.height=0}
+  paperCache.set(key,c);return c;
 }
 
 // ---- builder ---------------------------------------------------------------
 // B.layer(fn,{w,h,ox,oy,g,seed}) paints fn into an offscreen canvas (origin
 // moved to ox,oy), applies grain (g=0 for none) and returns {c,w,h,ox,oy}.
-function mk(k){
-  const B={k};
+// The slow pixel work (grain bands, paper, baking) is queued rather than run
+// at once: B.run(deadline) works through the queue in short slices and
+// B.flush() finishes it. A layer is always finished before anything reads it
+// (drawImage/createPattern in another layer), and a scene's frame function
+// must not run until the queue is empty, so the result is the same pixels.
+// q: noise texel scale (see nq). B.free() releases every canvas at once.
+const BAND=1<<17;// pixels per grain slice
+function mk(k,q=nq(D)){
+  // canvases are held weakly, so layers a scene only needed while building
+  // (e.g. ones baked into its background) can still be garbage collected
+  const WR=window.WeakRef,ref=c=>WR?new WR(c):{deref:()=>c};
+  const B={k,q,all:[]},Q=[],pend=new Set();let qi=0;
+  const step=()=>{const j=Q[qi];Q[qi++]=null;j()};
+  const until=s=>{while(pend.has(s)&&qi<Q.length)step()};
+  const ctx=c=>{const x=c.getContext('2d'),di=x.drawImage,cp=x.createPattern;
+    x.drawImage=function(s,...a){if(pend.has(s))until(s);return di.call(this,s,...a)};
+    x.createPattern=function(s,...a){if(pend.has(s))until(s);return cp.call(this,s,...a)};
+    return x};
+  const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(w*k));c.height=Math.max(1,Math.ceil(h*k));B.all.push(ref(c));return c};
   B.layer=(fn,o={})=>{
-    const w=o.w||1000,h=o.h||1000,ox=o.ox||0,oy=o.oy||0,c=document.createElement('canvas');
-    c.width=Math.max(1,Math.ceil(w*k));c.height=Math.max(1,Math.ceil(h*k));
-    const x=c.getContext('2d');x.scale(k,k);x.translate(ox,oy);fn(x);
-    if(o.g!==0)grain(c,o.g||1,o.seed||1,k);
+    const w=o.w||1000,h=o.h||1000,ox=o.ox||0,oy=o.oy||0,c=canvas(w,h);
+    const x=ctx(c);x.scale(k,k);x.translate(ox,oy);fn(x);
+    if(o.g!==0){const amt=o.g||1,seed=o.seed||1,H=c.height,n=Math.max(8,Math.floor(BAND/c.width));let col;pend.add(c);
+      for(let y=0;y<H;y+=n){const y0=y,y1=Math.min(H,y+n);Q.push(()=>{col=grainRows(c,amt,seed,k,q,y0,y1,col);if(y1>=H)pend.delete(c)})}}
     return{c,w,h,ox,oy};
   };
-  B.bake=(...Ls)=>B.layer(x=>{x.drawImage(paper(Math.round(1000*k)),0,0,1000,1000);for(const L of Ls)put(x,L)},{g:0});
+  B.bake=(...Ls)=>{const c=canvas(1000,1000),px=Math.round(1000*k);pend.add(c);
+    Q.push(()=>paper(px,q));
+    Q.push(()=>{const x=ctx(c);x.scale(k,k);x.drawImage(paper(px,q),0,0,1000,1000);for(const L of Ls)put(x,L);pend.delete(c)});
+    return{c,w:1000,h:1000,ox:0,oy:0}};
+  B.run=end=>{while(qi<Q.length){step();if(performance.now()>=end)break}return qi>=Q.length};
+  B.flush=()=>{while(qi<Q.length)step()};
+  B.bytes=()=>{let n=0;for(const r of B.all){const c=r.deref();if(c)n+=c.width*c.height*4}return n};
+  B.free=()=>{for(const r of B.all){const c=r.deref();if(c)c.width=c.height=0}B.all.length=0;Q.length=qi=0;pend.clear()};
   return B;
 }
 const put=(x,L,dx=0,dy=0,s=1)=>x.drawImage(L.c,dx-L.ox*s,dy-L.oy*s,L.w*s,L.h*s);
@@ -1933,31 +2019,68 @@ const WONDERS=[
   text:'Built on the island of Pharos in three tiers, square, octagonal and round, with a fire at the top that some accounts say a great mirror cast out to sea; the turning beam here is artistic licence. Its stones went into the Citadel of Qaitbay, and the island’s name became the word for lighthouse in Greek, French, Italian and Spanish.'}
 ];
 
-// A Scene paints one wonder into one canvas, rebuilding its layers on resize.
-class Scene{
-  constructor(w,cv){this.w=w;this.cv=cv;this.x=cv.getContext('2d');this.px=0;this.want=0;this.at=0;this.f=null;this.drawn=false}
-  measure(now){const px=Math.round(this.cv.getBoundingClientRect().width*D);if(px&&px!==this.want){this.want=px;this.at=now}}
-  stale(now){return this.want&&this.want!==this.px&&(!this.f||now-this.at>180)}
-  build(){
-    const px=this.want;if(!px)return;const make=SC[this.w.k];if(!make)return;
-    this.cv.width=this.cv.height=px;this.px=px;
-    try{this.f=make(mk(px/1000),RNG(this.w.seed))}catch(e){console.error(this.w.k,e);this.f=null}
-    this.drawn=false;
-  }
-  draw(t){if(!this.f)return;const x=this.x,k=this.px/1000;x.setTransform(k,0,0,k,0,0);
-    try{this.f(x,t)}catch(e){console.error(this.w.k,e);this.f=null}this.drawn=true}
-}
+// ---- resolution and memory policy -------------------------------------------
+// Plates are drawn at up to 2x. If this device proves too slow to animate them
+// at that size (or reports 2 GB of memory or less), later builds use 1.5x,
+// about half the pixels to paint per frame. Built scenes hold their offscreen
+// layers; past a memory budget the ones farthest off screen are released
+// (they keep their last frame and are rebuilt before they come back).
+let LOW=(navigator.deviceMemory||8)<=2;
+const MAXPX=2048,dprNow=()=>Math.min(D,LOW?1.5:2);
+let BUDGET=(matchMedia("(pointer: coarse)").matches?64:256)*1048576;
 
-const grid=document.getElementById('grid'),dlg=document.getElementById('dlg'),bigCv=document.getElementById('bc');
+// A Scene paints one wonder into one canvas. Builds run in slices (see mk);
+// the canvas keeps showing its last frame until the new build is complete.
+class Scene{
+  constructor(w,cv){this.w=w;this.cv=cv;this.x=cv.getContext('2d');this.px=0;this.want=0;this.wd=D;this.at=0;this.f=null;this.B=null;this.job=null;this.bad=0;this.drawn=false;this.painted=false;this.used=0;this.src=null}
+  measure(now){const d=dprNow(),px=Math.min(MAXPX,Math.round(this.cv.getBoundingClientRect().width*d));if(px&&px!==this.want){this.want=px;this.wd=d;this.at=now}}
+  // should a (re)build start now? (immediately if there is nothing built,
+  // after the size has settled for 180ms otherwise)
+  due(now){const w=this.want;if(!w||this.src||w===this.bad)return false;
+    const have=this.job?this.job.px:this.f?this.px:0;
+    return have!==w&&((!this.f&&!this.job)||now-this.at>180)}
+  busy(now){return!!this.job||this.due(now)}
+  bytes(){return(this.B?this.B.bytes():0)+(this.job?this.job.B.bytes():0)}
+  start(){
+    if(this.job){this.job.B.free();this.job=null}
+    const px=this.want,make=SC[this.w.k];if(!px||!make)return;
+    const t0=performance.now();let B=null;
+    try{B=mk(px/1000,nq(this.wd));this.job={B,f:make(B,RNG(this.w.seed)),px,t0,a:performance.now()-t0}}
+    catch(e){console.error(this.w.k,e);if(B)B.free();this.bad=px}
+  }
+  // run queued work until `end`; true once the build is finished (or failed)
+  step(end){const j=this.job;if(!j)return true;
+    try{if(!j.B.run(end))return false}catch(e){console.error(this.w.k,e);j.B.free();this.job=null;this.bad=j.px;return true}
+    this.commit();return true}
+  commit(t){const j=this.job;this.job=null;if(this.B)this.B.free();
+    this.B=j.B;this.f=j.f;this.px=j.px;this.cv.width=this.cv.height=j.px;this.drawn=false;
+    LOG.push({k:this.w.k,px:j.px,a:Math.round(j.a),ms:Math.round(performance.now()-j.t0),at:Math.round(performance.now())});if(LOG.length>60)LOG.shift();
+    this.draw(t??clock(performance.now()))}
+  // release the offscreen layers; the canvas keeps its last frame
+  drop(){if(this.B)this.B.free();if(this.job)this.job.B.free();this.B=this.job=null;this.f=null}
+  draw(t){const f=this.src?this.src.f:this.f;if(!f)return false;const x=this.x,k=this.cv.width/1000;x.setTransform(k,0,0,k,0,0);
+    try{f(x,t)}catch(e){console.error(this.w.k,e);if(this.src)this.src=null;else{this.drop();this.bad=this.px}return false}
+    this.drawn=this.painted=true;this.used=performance.now();return true}
+}
+const LOG=[],RM=matchMedia('(prefers-reduced-motion: reduce)'),clock=now=>RM.matches?14:now/1000;
+
+const grid=document.getElementById('grid'),dlg=document.getElementById('dlg'),bigCv=document.getElementById('bc'),bigBox=bigCv.parentElement;
 grid.insertAdjacentHTML('beforeend',WONDERS.map((w,i)=>`<figure class="w"><button class="pic" type="button" data-i="${i}" aria-label="Open ${w.name}: ${w.alt}"><canvas width="1" height="1"></canvas></button><figcaption><b>${w.name}</b><span>${w.place}, ${w.date}</span></figcaption></figure>`).join(''));
 
-const scenes=[...grid.querySelectorAll('canvas')].map((cv,i)=>new Scene(WONDERS[i],cv));
+const NW=WONDERS.length,scenes=[...grid.querySelectorAll('canvas')].map((cv,i)=>new Scene(WONDERS[i],cv));
+// Only plates on screen animate. The others are built ahead of time, nearest
+// first, while they fit in the memory budget (see nextWork).
 const visible=new Set();
-const io=new IntersectionObserver(es=>{for(const e of es){const s=scenes[+e.target.dataset.i];if(e.isIntersecting)visible.add(s);else visible.delete(s)}},{rootMargin:'120px'});
+const io=new IntersectionObserver(es=>{for(const e of es){const s=scenes[+e.target.dataset.i];if(e.isIntersecting)visible.add(s);else visible.delete(s)}evict();kick()});
 grid.querySelectorAll('.pic').forEach(b=>io.observe(b));
 
+// ---- large view -------------------------------------------------------------
 let big=null,cur=-1,lastFocus=null;
+// Opening pushes one history entry, so the phone back gesture closes the
+// large view instead of leaving the page; Previous/Next only replace it.
+let pushed=false;
 function openW(i,fromHash){
+  const wasOpen=dlg.open;
   cur=(i+WONDERS.length)%WONDERS.length;const w=WONDERS[cur];
   document.getElementById('dn').textContent=w.name;
   document.getElementById('dm').textContent=`${w.place}, ${w.date}`;
@@ -1965,39 +2088,120 @@ function openW(i,fromHash){
   document.getElementById('dh').textContent=w.ht;
   document.getElementById('df').textContent=w.fate;
   bigCv.setAttribute('aria-label',w.alt);
-  bigCv.width=bigCv.height=1;big=new Scene(w,bigCv);
   if(!dlg.open){lastFocus=document.activeElement;dlg.showModal()}
-  dlg.scrollTop=0;big.measure(performance.now());// built on the next frame, so the dialog paints first
-  if(!fromHash)try{history.replaceState(null,'','#'+w.id)}catch(e){}
+  dlg.scrollTop=0;
+  if(big)big.drop();
+  big=new Scene(w,bigCv);big.measure(performance.now());
+  // On phones the plate and the large view are about the same size, so the
+  // large view draws with the plate's build instead of making its own.
+  const g=scenes[cur];g.measure(performance.now());
+  if(big.want&&g.want>=big.want*.85)big.src=g;
+  // until it is ready, show the plate's last frame scaled up rather than a blank
+  bigCv.width=bigCv.height=big.want||1;
+  if(g.painted&&big.want){const x=big.x;x.setTransform(1,0,0,1,0,0);x.drawImage(g.cv,0,0,big.want,big.want)}
+  if(big.src&&g.f)big.draw(clock(performance.now()));
+  evict();kick();
+  if(!fromHash)try{if(!wasOpen&&!pushed){history.pushState({wonder:w.id},'','#'+w.id);pushed=true}else history.replaceState(history.state,'','#'+w.id)}catch(e){}
 }
 function closeW(){if(dlg.open)dlg.close()}
-dlg.addEventListener('close',()=>{const b=grid.querySelector(`.pic[data-i="${cur}"]`);big=null;cur=-1;bigCv.width=bigCv.height=1;
-  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}(b||lastFocus)?.focus?.()});
+dlg.addEventListener('close',()=>{const b=grid.querySelector(`.pic[data-i="${cur}"]`);if(big)big.drop();big=null;cur=-1;bigCv.width=bigCv.height=1;
+  try{if(pushed){pushed=false;history.back()}else history.replaceState(null,'',location.pathname+location.search)}catch(e){}(b||lastFocus)?.focus?.();kick()});
 grid.addEventListener('click',e=>{const b=e.target.closest('.pic');if(b)openW(+b.dataset.i)});
 document.getElementById('pv').addEventListener('click',()=>openW(cur-1));
 document.getElementById('nx').addEventListener('click',()=>openW(cur+1));
 document.getElementById('cl').addEventListener('click',closeW);
 dlg.addEventListener('click',e=>{if(e.target===dlg)closeW()});
 dlg.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();openW(cur-1)}else if(e.key==='ArrowRight'){e.preventDefault();openW(cur+1)}});
-function fromHash(){const id=location.hash.slice(1),i=WONDERS.findIndex(w=>w.id===id);if(i>=0)openW(i,true);else if(id==='')closeW()}
+function fromHash(){const id=location.hash.slice(1),i=WONDERS.findIndex(w=>w.id===id);if(i>=0)openW(i,true);else if(id===''){pushed=false;closeW()}}
 window.addEventListener('hashchange',fromHash);
 
-// One loop for every live canvas; builds at most one scene per frame.
-const RM=matchMedia('(prefers-reduced-motion: reduce)');
-function tick(now){
-  const t=RM.matches?14:now/1000,live=big?[big]:[...visible];
-  let built=false;
-  for(const s of live){s.measure(now);if(s.stale(now)&&!built){s.build();built=true}}
-  for(const s of live){if(!s.f)continue;if(RM.matches&&s.drawn)continue;s.draw(t)}
-  requestAnimationFrame(tick);
+// Swipe the large painting sideways for the previous or next wonder. Only a
+// mostly horizontal drag counts; vertical drags scroll the dialog as usual.
+bigBox.style.touchAction='pan-y pinch-zoom';
+{let sx=0,sy=0,mode=0,dx=0;// mode 0 idle, 1 undecided, 2 horizontal, -1 vertical
+  const ease='cubic-bezier(.2,.7,.3,1)',anim=(k,ms)=>{if(!RM.matches&&bigCv.animate)bigCv.animate(k,{duration:ms,easing:ease})};
+  const reset=()=>{if(mode===2&&dx){const f=bigCv.style.transform;bigCv.style.transform='';anim([{transform:f},{transform:'none'}],180)}mode=0;dx=0};
+  bigBox.addEventListener('touchstart',e=>{if(e.touches.length!==1){reset();return}sx=e.touches[0].clientX;sy=e.touches[0].clientY;mode=1;dx=0},{passive:true});
+  bigBox.addEventListener('touchmove',e=>{if(mode<1)return;if(e.touches.length!==1){reset();return}
+    const ddx=e.touches[0].clientX-sx,ddy=e.touches[0].clientY-sy;
+    if(mode===1&&Math.hypot(ddx,ddy)>10)mode=Math.abs(ddx)>Math.abs(ddy)*1.2?2:-1;
+    if(mode===2){dx=ddx;if(!RM.matches)bigCv.style.transform=`translateX(${(dx*.35).toFixed(1)}px)`}},{passive:true});
+  bigBox.addEventListener('touchend',e=>{if(mode!==2){mode=0;return}
+    const t=e.changedTouches[0],ddx=t.clientX-sx,ddy=t.clientY-sy;
+    if(Math.abs(ddx)>=50&&Math.abs(ddx)>Math.abs(ddy)*1.2){const d=ddx<0?1:-1;bigCv.style.transform='';mode=0;dx=0;
+      openW(cur+d);anim([{transform:`translateX(${d*56}px)`,opacity:.35},{transform:'none',opacity:1}],240)}
+    else reset()},{passive:true});
+  bigBox.addEventListener('touchcancel',reset,{passive:true});
 }
-const repaint=()=>{for(const s of scenes)s.drawn=false;if(big)big.drawn=false};
+
+// ---- scheduling -------------------------------------------------------------
+// One rAF loop draws the live canvases. Build work runs in a separate task
+// after the frame, one slice per frame: big if a blank canvas is waiting,
+// small for building ahead. Nothing runs while the page is hidden.
+const total=()=>scenes.reduce((a,s)=>a+s.bytes(),0)+(big&&!big.src?big.bytes():0);
+const gap=s=>{const r=s.cv.getBoundingClientRect();return r.bottom<0?-r.bottom:r.top>innerHeight?r.top-innerHeight:0};
+function evict(){
+  let tot=total();if(tot<=BUDGET)return;
+  const keep=new Set(big?[big.src,scenes[(cur+1)%NW],scenes[(cur+NW-1)%NW]]:visible);
+  // farthest from the screen first (behind the dialog: least recently drawn)
+  const c=scenes.filter(s=>s.B&&!keep.has(s)).map(s=>[s,big?-s.used:gap(s)]).sort((a,b)=>b[1]-a[1]);
+  for(const[s]of c){if(tot<=BUDGET)break;tot-=s.bytes();s.drop()}
+}
+// What to work on next, and for how long (ms) per slice. Visible blank plates
+// come first, then visible plates being resized, then plates nearest the
+// screen. Off-screen plates are only built once the resolution is settled
+// and while they fit in the memory budget; a plate that is already built is
+// only rebuilt (e.g. after a resize) once it is visible.
+let settled=LOW;setTimeout(()=>{settled=true;kick()},3000);
+function nextWork(now){
+  if(big){const s=big.src||big;if(s.busy(now))return[s,!s.painted&&!big.painted?60:16];
+    // build the neighbours ahead too, when they can share the plate's build
+    if(big.src)for(const d of[1,-1]){const g=scenes[(cur+d+NW)%NW];g.measure(now);if(g.job||!g.f&&g.busy(now))return[g,6]}
+    return null}
+  let best=null,bp=1e9,room=-1;
+  for(const s of scenes){const v=visible.has(s);
+    if(!v){if(!settled||s.f&&!s.job)continue;
+      if(!s.job){if(room<0){const b=scenes.reduce((m,o)=>Math.max(m,o.bytes()),0);room=BUDGET-total()>=b?1:0}if(!room)continue}
+      s.measure(now)}
+    if(!s.busy(now)||s.f&&!s.job&&now-lastScroll<250)continue;// resizes wait for scrolling to stop
+    const d=gap(s),p=v?(s.painted?1:0):2+Math.max(0,d-(s.job?innerHeight:0));
+    if(p<bp){bp=p;best=[s,v?(s.painted?12:60):6]}}
+  return best;
+}
+let pumpQ=0,worked=0,idle=0;
+function pump(){pumpQ=0;const now=performance.now(),w=nextWork(now);if(!w)return;const[s,ms]=w;worked=1;
+  if(!s.job){s.start();return}// the scene's own drawing code: one task, the rest is sliced
+  if(s.step(now+(idle?Math.max(ms,24):ms)))evict();// longer slices when nothing is animating
+}
+function kick(){if(!raf&&!document.hidden)raf=requestAnimationFrame(tick)}
+let raf=0,lastT=0,ivs=[],minIv=1e9;
+function tick(now){
+  raf=0;if(document.hidden){lastT=0;return}
+  const t=clock(now),live=big?[big]:[...visible];let drew=0;
+  for(const s of live){s.measure(now);if(s.src&&s.cv.width!==s.want&&s.want){s.cv.width=s.cv.height=s.want;s.drawn=false}}
+  for(const s of live){if(RM.matches&&s.drawn)continue;if(s.draw(t))drew++}
+  // too slow to animate at full resolution? (ignores frames with build work,
+  // and judges against the display's own rate so 30 Hz power saving is fine)
+  if(drew&&lastT&&!worked&&!LOW){const iv=now-lastT;minIv=Math.min(minIv,iv);ivs.push(iv);
+    if(ivs.length>=60){ivs.sort((a,b)=>a-b);if(ivs[30]>Math.max(22,minIv*1.45)){LOW=true;LOG.push({low:Math.round(now)})}ivs=[];settled=true}}
+  lastT=drew?now:0;worked=0;
+  if(!pumpQ&&nextWork(now)){pumpQ=1;idle=!drew;setTimeout(pump,0)}
+  if(drew||pumpQ||live.length)raf=requestAnimationFrame(tick);
+}
+document.addEventListener('visibilitychange',()=>{lastT=0;ivs=[];kick()});
+const repaint=()=>{for(const s of scenes)s.drawn=false;if(big)big.drawn=false;kick()};
 RM.addEventListener?RM.addEventListener('change',repaint):RM.addListener(repaint);
-requestAnimationFrame(tick);
+let lastScroll=0;addEventListener('scroll',()=>{lastScroll=performance.now()},{passive:true});
+addEventListener('resize',kick);
+kick();
 fromHash();
 
-// Debug hook used by tools/shot.mjs: render one scene at a size and time.
-window.__wonders={keys:WONDERS.map(w=>w.k),render(k,px,t){const w=WONDERS.find(v=>v.k===k);const cv=document.createElement('canvas');const s=new Scene(w,cv);s.want=px;s.build();if(!s.f)return null;s.draw(t);return cv.toDataURL('image/png')}};
+// Debug hooks used by tools/shot.mjs: render one scene at a size and time.
+window.__wonders={keys:WONDERS.map(w=>w.k),log:LOG,
+  render(k,px,t){const w=WONDERS.find(v=>v.k===k);if(!w)return null;const s=new Scene(w,document.createElement('canvas'));s.want=px;s.start();if(!s.job)return null;
+    try{s.job.B.flush()}catch(e){console.error(k,e);s.drop();return null}s.commit(t);const u=s.f?s.cv.toDataURL('image/png'):null;s.drop();s.cv.width=s.cv.height=0;return u},
+  stats(){return{low:LOW,budgetMB:BUDGET/1048576,layerMB:+(total()/1048576).toFixed(1),built:scenes.filter(s=>s.f).map(s=>s.w.k),pending:scenes.filter(s=>s.job).map(s=>s.w.k),big:big&&{k:big.w.k,shared:!!big.src,px:big.want,ready:!!(big.src?big.src.f:big.f)}}},
+  setBudget(mb){BUDGET=mb*1048576;evict()}};
 
 }
 </script>
