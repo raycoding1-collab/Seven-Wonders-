@@ -2,7 +2,8 @@
 // core.js: the shared painting toolkit. Every scene draws in a 1000x1000 unit
 // space; B.k converts units to device pixels. Nothing here loads an image.
 // ---------------------------------------------------------------------------
-const D=Math.min(window.devicePixelRatio||1,2),TAU=Math.PI*2,PI=Math.PI,sin=Math.sin,cos=Math.cos,abs=Math.abs,min=Math.min,max=Math.max;
+let D=Math.min(window.devicePixelRatio||1,2);
+const TAU=Math.PI*2,PI=Math.PI,sin=Math.sin,cos=Math.cos,abs=Math.abs,min=Math.min,max=Math.max;
 const lerp=(a,b,t)=>a+(b-a)*t,L2=(p,q,t)=>[lerp(p[0],q[0],t),lerp(p[1],q[1],t)];
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,smooth01=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const RNG=s=>{s=Math.abs(Math.floor(s))%2147483647||7;return()=>(s=s*16807%2147483647)/2147483647};
@@ -35,17 +36,22 @@ for(let y=0;y<NT;y++)for(let x=0;x<NT;x++){const i=y*NT+x;
   G1[i]=.38*vn2(x,y,4,4,1)+.34*vn2(x,y,16,4,2)+.28*hsh(x+11,y+5);
   G2[i]=.55*vn2(x,y,64,64,3)+.45*vn2(x,y,16,16,4);}
 
-// Dry-brush texture: punch speckled holes in alpha and jitter value.
-function grain(c,amt=1,seed=1){
+// Dry-brush texture: speckled flecks of bare paper plus value jitter.
+// Flecks are painted paper-coloured (alpha kept), so a layer drawn over
+// moving water or a dark panel never shows what is behind it. The effect
+// is scaled by k so small thumbnails are not dirtier than the large view.
+function grain(c,amt=1,seed=1,k=1){
   const W=c.width,H=c.height;if(!W||!H)return;
-  const x=c.getContext('2d'),d=x.getImageData(0,0,W,H),p=d.data,sh=D>1.4?1:0,ox=(seed*131)&511,oy=(seed*71)&511,th=.3*amt,br=30*amt;
+  const sh=D>1.4?1:0,e=Math.min(1,(k/(sh?2:1))/.8),x=c.getContext('2d'),d=x.getImageData(0,0,W,H),p=d.data,ox=(seed*131)&511,oy=(seed*71)&511,th=.3*amt*e,br=30*amt*(.5+.5*e);
   for(let y=0;y<H;y++){const r=(((y>>sh)+oy)&511)*NT;
     for(let i=y*W*4,xx=0;xx<W;xx++,i+=4){const a=p[i+3];if(!a)continue;
       const n=G1[r+(((xx>>sh)+ox)&511)];
-      if(n<th){const f=n/th;p[i+3]=a*f*f*f}
+      if(n<th){const f=n/th,m=1-f*f*f;p[i]+=(244-p[i])*m;p[i+1]+=(236-p[i+1])*m;p[i+2]+=(218-p[i+2])*m}
       else{const v=(n-.5)*br;p[i]+=v;p[i+1]+=v;p[i+2]+=v}}}
   x.putImageData(d,0,0);
 }
+// Track devicePixelRatio (zoom, moving between displays); scenes re-measure.
+(function watchDPR(){const q=matchMedia(`(resolution: ${window.devicePixelRatio||1}dppx)`),f=()=>{D=Math.min(window.devicePixelRatio||1,2);paperCache.clear();watchDPR()};q.addEventListener?q.addEventListener('change',f,{once:true}):q.addListener(f)})();
 // Cream paper with mottling and tooth, cached per pixel size.
 const paperCache=new Map();
 function paper(px){
@@ -56,7 +62,7 @@ function paper(px){
     for(let xx=0;xx<px;xx++){const i=(y*px+xx)*4,a=G2[r1+((xx>>sh)&511)],f=G1[r2+(((xx>>sh)+90)&511)],v=(a-.5)*12+(f-.5)*10;
       p[i]=244+v;p[i+1]=236+v;p[i+2]=218+v*1.15;p[i+3]=255}}
   x.putImageData(d,0,0);
-  if(paperCache.size>6)paperCache.clear();
+  for(const key of[...paperCache.keys()].slice(0,-1))paperCache.delete(key);
   paperCache.set(px,c);return c;
 }
 
@@ -69,7 +75,7 @@ function mk(k){
     const w=o.w||1000,h=o.h||1000,ox=o.ox||0,oy=o.oy||0,c=document.createElement('canvas');
     c.width=Math.max(1,Math.ceil(w*k));c.height=Math.max(1,Math.ceil(h*k));
     const x=c.getContext('2d');x.scale(k,k);x.translate(ox,oy);fn(x);
-    if(o.g!==0)grain(c,o.g||1,o.seed||1);
+    if(o.g!==0)grain(c,o.g||1,o.seed||1,k);
     return{c,w,h,ox,oy};
   };
   B.bake=(...Ls)=>B.layer(x=>{x.drawImage(paper(Math.round(1000*k)),0,0,1000,1000);for(const L of Ls)put(x,L)},{g:0});

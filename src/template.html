@@ -34,7 +34,7 @@ h1{font:500 clamp(22px,1.95vw,34px)/1.08 Newsreader,Georgia,serif;letter-spacing
 figcaption{display:flex;flex-direction:column;gap:1px;padding:0 2px}
 figcaption b{font:500 18px/1.25 Newsreader,Georgia,serif}
 figcaption span{font-size:14px;color:var(--mute)}
-footer{max-width:1480px;margin:0 auto;padding:18px max(16px,3vw) 36px;color:var(--mute);font-size:14px}
+footer{max-width:calc(1480px + 2*max(16px,3vw));margin:0 auto;padding:18px max(16px,3vw) 36px;color:var(--mute);font-size:14px}
 dialog{border:0;padding:0;border-radius:14px;background:var(--card);color:var(--ink);width:min(1240px,96vw);max-height:94vh;overflow:auto}
 dialog::backdrop{background:rgba(18,16,13,.72)}
 .dv{display:flex;gap:clamp(16px,2vw,28px);padding:clamp(12px,1.6vw,20px)}
@@ -51,10 +51,11 @@ dd{margin:0}
 .nav{display:flex;gap:10px;margin-top:auto;padding-top:14px}
 .nav button,.x{font:500 15px "Instrument Sans",sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--edge);background:transparent;color:var(--ink);cursor:pointer}
 .nav button:hover,.x:hover{border-color:var(--acc);color:var(--acc)}
-.x{position:absolute;top:12px;right:12px;width:44px;padding:0;font-size:22px;line-height:1;background:var(--card)}
+.x{position:sticky;top:12px;float:right;z-index:2;margin:12px 12px -56px 0;width:44px;padding:0;font-size:22px;line-height:1;background:var(--card)}
 @media(max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card h1{font-size:clamp(26px,3.6vw,38px)}.card p{font-size:15px}}
-@media(max-width:860px){.dv{flex-direction:column}.big{width:100%}.dt{min-width:0;padding:0 4px 6px}.dt h2{margin-top:4px}}
+@media(max-width:860px){.dv{flex-direction:column}.big{width:min(100%,calc(94vh - 40px));margin:0 auto}.dt{min-width:0;padding:0 4px 6px}.dt h2{margin-top:4px}}
 @media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}.card h1{font-size:28px}}
+@media(max-height:520px) and (orientation:landscape){.dv{flex-direction:row}.big{width:min(86vh,50vw);margin:0}.dt{padding:0 56px 6px 0}.dt h2{margin-top:4px}}
 @media(prefers-reduced-motion:reduce){.pic{transition:none}.pic:hover{transform:none}}
 </style>
 </head>
@@ -69,9 +70,10 @@ dd{margin:0}
   </div>
 </main>
 <footer>Dates are approximate. Facts follow Pliny the Elder, Strabo, Pausanias, Diodorus and modern excavations.</footer>
-<dialog id="dlg" aria-labelledby="dn">
+<dialog id="dlg" aria-labelledby="dn" aria-describedby="dx">
+  <button class="x" type="button" id="cl" aria-label="Close" autofocus>×</button>
   <div class="dv">
-    <div class="big"><canvas id="bc" width="1" height="1"></canvas></div>
+    <div class="big"><canvas id="bc" width="1" height="1" role="img"></canvas></div>
     <div class="dt">
       <h2 id="dn"></h2>
       <p class="dm" id="dm"></p>
@@ -80,7 +82,6 @@ dd{margin:0}
       <div class="nav"><button type="button" id="pv">Previous</button><button type="button" id="nx">Next</button></div>
     </div>
   </div>
-  <button class="x" type="button" id="cl" aria-label="Close">×</button>
 </dialog>
 <script>
 /*SCRIPT*/
