@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Seven Wonders in Motion</title>
+<meta name="description" content="All seven wonders of the ancient world as small animated gouache paintings, painted live in your browser by code, with no photographs and no image models.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141619" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Seven Wonders in Motion">
+<meta property="og:description" content="All seven wonders of the ancient world, drawn and set in motion: seven living gouache paintings made entirely with code.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Seven Wonders in Motion">
+<meta name="twitter:description" content="All seven wonders of the ancient world, drawn and set in motion: seven living gouache paintings made entirely with code.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f3ebd8'/%3E%3Cpath d='M16 5 3 27h26z' fill='%23d6a35b'/%3E%3Cpath d='M16 5l5 22h8z' fill='%239c6a35'/%3E%3Ccircle cx='25' cy='8' r='3' fill='%23e9b949'/%3E%3C/svg%3E">
+<style>html,body{margin:0;height:100%;background:#f7f4ed;color:#6b6358;font:16px/1.5 system-ui,sans-serif}@media(prefers-color-scheme:dark){html,body{background:#141619;color:#a59d90}}.l{display:grid;place-items:center;height:100%;margin:0}</style>
+</head>
+<body>
+<p class="l" id="l">Loading the seven wonders…</p>
+<script>
+// Loads the page from the public GitHub repo, pinned to one commit.
+(async()=>{
+  const V='5a2f7543e46210633375f39e9109e54d3b356b84',P='raycoding1-collab/Seven-Wonders-';
+  const urls=window.__SRC||[`https://cdn.jsdelivr.net/gh/${P}@${V}/index.html`,`https://raw.githubusercontent.com/${P}/${V}/index.html`];
+  for(const u of urls){try{const r=await fetch(u);if(!r.ok)continue;const h=await r.text();if(h.indexOf('<canvas')<0&&h.indexOf('__wonders')<0)continue;
+    document.open();document.write(h);document.close();return}catch(e){}}
+  document.getElementById('l').textContent='The page could not load. Please refresh.';
+})();
+</script>
+</body>
+</html>

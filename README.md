@@ -30,6 +30,7 @@ Open `index.html` in a browser. It is a single self-contained file. Fonts load f
 | `src/boot.js` | Facts for each wonder, grid, large view, animation loop |
 | `src/template.html` | Markup and CSS |
 | `tools/build.mjs` | Inlines everything into `index.html` (`node tools/build.mjs`) |
+| `deploy/` | The Hugging Face Space files: a small loader pinned to one commit of `index.html` here. After pushing a change, update the commit id in `deploy/index.html` and upload it to the Space. |
 | `tools/shot.mjs` | Renders scenes or the page to PNG with Playwright, for checking |
 
 After editing anything in `src/`, rebuild with `node tools/build.mjs`.
