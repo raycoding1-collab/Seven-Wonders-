@@ -64,7 +64,37 @@ class Scene{
 const LOG=[],RM=matchMedia('(prefers-reduced-motion: reduce)'),clock=now=>RM.matches?14:now/1000;
 
 const grid=document.getElementById('grid'),dlg=document.getElementById('dlg'),bigCv=document.getElementById('bc'),bigBox=bigCv.parentElement;
-grid.insertAdjacentHTML('beforeend',WONDERS.map((w,i)=>`<figure class="w"><button class="pic" type="button" data-i="${i}" aria-label="Open ${w.name}: ${w.alt}"><canvas width="1" height="1"></canvas></button><figcaption><b>${w.name}</b><span>${w.place}, ${w.date}</span></figcaption></figure>`).join(''));
+// The first plate hangs large beside the wall text; the other six hang below.
+// Both rooms sit inside #grid, so plates keep their WONDERS order in the DOM.
+const plate=(w,i)=>`<figure class="w"><button class="pic" type="button" data-i="${i}" aria-label="Open ${w.name}: ${w.alt}"><canvas width="1" height="1"></canvas></button><figcaption><h3>${w.name}</h3><p class="pl">${w.place}, ${w.date}</p><p class="fa">${w.fate}</p></figcaption></figure>`;
+document.getElementById('lead').insertAdjacentHTML('beforeend',plate(WONDERS[0],0));
+document.getElementById('hang').insertAdjacentHTML('beforeend',WONDERS.slice(1).map((w,i)=>plate(w,i+1)).join(''));
+
+// ---- timeline -----------------------------------------------------------------
+// When each wonder stood, on one true-scale axis from 2600 BC to AD 1500, drawn
+// once as plain markup. LIFE is [built, solid until, faded out by] in years
+// (negative = BC); a wonder with only a start is still standing. nick marks the
+// fire at Ephesus in 356 BC, after which the temple was rebuilt.
+const LIFE={
+  'great-pyramid':{y:[-2560],when:'c. 2560 BC, still standing'},
+  'hanging-gardens':{y:[-600,-600,0],when:'c. 600 BC, lost at an unknown date'},
+  'temple-of-artemis':{y:[-550,401,401],nick:-356,when:'c. 550 BC, burned 356 BC, rebuilt, gone by AD 401'},
+  'statue-of-zeus':{y:[-435,400,500],when:'c. 435 BC, lost in the 5th century AD'},
+  'mausoleum':{y:[-351,1100,1500],when:'c. 351 BC, felled by earthquakes, 12th–15th century'},
+  'colossus':{y:[-280,-226,-226],when:'c. 280 BC, toppled in 226 BC after about 54 years'},
+  'lighthouse':{y:[-280,1323,1323],when:'c. 280 BC, ruined by earthquakes by AD 1323'}};
+{const A=-2600,Z=1600,pc=v=>(v*100).toFixed(2)+'%',x=y=>pc((y-A)/(Z-A)),len=(a,b)=>pc((b-a)/(Z-A));
+  const T=[-2500,-2000,-1500,-1000,-500,0,500,1000,1500],ANT=-140,yr=y=>y<0?`${-y} BC`:`AD ${y||1}`;
+  const rule=T.map(y=>`<i style="left:${x(y)}"></i>`).join('')+`<i class="an" style="left:${x(ANT)}"></i>`;
+  const bar=L=>{const[a,b,c]=L.y;
+    if(b===undefined)return`<span class="bar on" style="left:${x(a)};width:calc(${len(a,Z)} - 12px)"></span>`;
+    const nick=L.nick?`<span class="nick" style="left:${pc((L.nick-a)/(c-a))}"></span>`:'';
+    return`<span class="bar${c>b?' fd':''}" style="left:${x(a)};width:${len(a,c)};--s:${pc(c>b?(b-a)/(c-a):1)}">${nick}</span>`};
+  document.getElementById('tl').innerHTML=
+    `<div class="tr"><span class="lb"></span><div class="tk">${rule}<span style="left:${x(ANT)}">Antipater of Sidon’s list, <span>2nd century BC</span></span></div></div>`+
+    `<ol>${WONDERS.map(w=>`<li><span class="lb"><b>${w.name}</b><span>${LIFE[w.id].when}</span></span><div class="tk" aria-hidden="true">${rule}${bar(LIFE[w.id])}</div></li>`).join('')}</ol>`+
+    `<div class="ax" aria-hidden="true"><span class="lb"></span><div class="tk">${T.map(y=>`<i style="left:${x(y)}"></i>`).join('')}${T.map((y,i)=>`<span${i%2?' class="o"':''} style="left:${x(y)}">${yr(y)}</span>`).join('')}</div></div>`;
+}
 
 const NW=WONDERS.length,scenes=[...grid.querySelectorAll('canvas')].map((cv,i)=>new Scene(WONDERS[i],cv));
 // Only plates on screen animate. The others are built ahead of time, nearest

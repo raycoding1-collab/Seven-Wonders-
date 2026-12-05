@@ -6,8 +6,8 @@
 <title>Seven Wonders in Motion</title>
 <meta name="description" content="All seven wonders of the ancient world as small animated gouache paintings, painted live in your browser by code, with no photographs and no image models.">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#141619" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#e9e4d9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a1612" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Seven Wonders in Motion">
 <meta property="og:description" content="All seven wonders of the ancient world, drawn and set in motion: seven living gouache paintings made entirely with code.">
@@ -18,21 +18,25 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- Fonts load without blocking first paint; system fonts show until they arrive. -->
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Instrument+Sans:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Instrument+Sans:wght@400;500&display=swap" rel="stylesheet"></noscript>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,400&family=Instrument+Sans:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,400&family=Instrument+Sans:wght@400;500&display=swap" rel="stylesheet"></noscript>
 <style>
-/* VOICE occasion: a quiet picture-book portfolio, the paintings do the talking
-   IDEA a set of seven hand-pulled print plates laid out on a table with their title card
+/* VOICE occasion: a small exhibition, the paintings do the talking
+   IDEA a gallery wall: wall text and one large painting greet you, the other six
+        hang below at an even line with museum labels; at night the room dims and
+        each plate sits in its own pool of warm light
    PICTURE seven living gouache scenes, one per wonder, each a 1000-unit canvas painting
-   COLOUR warm white table, cream paper plates, lapis ink for focus; deep slate at night
-   TYPE Newsreader for titles and names, Instrument Sans for small captions
-   LAYOUT 4 columns (title card + 7 plates) on laptops, 2 at 720px, 1 on phones;
-          the large view is a full-screen sheet on phones with a sticky Previous/Next bar */
+   COLOUR warm plaster wall that flatters the cream paper, terracotta ink for focus;
+          a deep warm umber wall at night
+   TYPE Newsreader for the title, names and fates (italic), Instrument Sans for labels
+   LAYOUT first screen: wall text beside the Great Pyramid; then 3 columns of plates
+          (2 on tablets, 1 on phones). Phones: title and wall text, then the plates
+          nearly edge to edge. The large view is a full-screen sheet on phones. */
 /* Colours: plain values (no light-dark(), which older iOS/Android drop entirely).
    Order: light default, dark via the media query, then data-theme wins over both. */
-:root{color-scheme:light dark;--bg:#f7f4ed;--ink:#24211d;--mute:#6b6358;--card:#fffdf8;--edge:#e3dccd;--acc:#2a5aa3;--lift:rgba(40,30,15,.14)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141619;--ink:#ece6da;--mute:#a59d90;--card:#1d2024;--edge:#2c3036;--acc:#8fb3ea;--lift:rgba(0,0,0,.4)}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#141619;--ink:#ece6da;--mute:#a59d90;--card:#1d2024;--edge:#2c3036;--acc:#8fb3ea;--lift:rgba(0,0,0,.4)}
+:root{color-scheme:light dark;--bg:#e9e4d9;--ink:#25201a;--body:#3a3229;--mute:#5d5447;--card:#f7f3ea;--edge:rgba(70,52,28,.18);--rule:rgba(70,52,28,.24);--acc:#93391c;--shade:rgba(64,44,18,.5);--glow:transparent;--frame:rgba(70,52,28,.2);--bar:#a8722a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1a1612;--ink:#f0e7d8;--body:#ddd2c0;--mute:#b2a591;--card:#241f19;--edge:rgba(255,232,196,.14);--rule:rgba(255,232,196,.18);--acc:#eda27c;--shade:rgba(0,0,0,.75);--glow:rgba(255,206,140,.11);--frame:rgba(0,0,0,.5);--bar:#d7a65c}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1a1612;--ink:#f0e7d8;--body:#ddd2c0;--mute:#b2a591;--card:#241f19;--edge:rgba(255,232,196,.14);--rule:rgba(255,232,196,.18);--acc:#eda27c;--shade:rgba(0,0,0,.75);--glow:rgba(255,206,140,.11);--frame:rgba(0,0,0,.5);--bar:#d7a65c}
 :root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -42,47 +46,121 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 /* While the large view is open the page behind it does not scroll (iOS scroll-chains through the backdrop otherwise). */
 html:has(dialog[open]){overflow:hidden;scrollbar-gutter:stable}
 /* Side gutters keep clear of the notch in landscape (viewport-fit=cover). */
-main{padding:clamp(16px,3vw,40px) max(16px,3vw) 8px;padding-left:max(16px,3vw,env(safe-area-inset-left,0px));padding-right:max(16px,3vw,env(safe-area-inset-right,0px))}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.6vw,22px);max-width:1480px;margin:0 auto}
-.card{background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:clamp(18px,1.8vw,28px);display:flex;flex-direction:column;gap:14px}
-h1{font:500 clamp(22px,1.95vw,34px)/1.08 Newsreader,Georgia,"Times New Roman",serif;letter-spacing:-.02em;margin:0;text-wrap:balance}
-.card p{margin:0;color:var(--mute);font-size:clamp(13px,1vw,15px);line-height:1.45}
-.card .by{border-top:1px solid var(--edge);padding-top:12px;margin-top:auto}
-.w{margin:0;display:flex;flex-direction:column;gap:10px}
-.pic{display:block;width:100%;height:auto;aspect-ratio:1;padding:0;border:1px solid var(--edge);border-radius:6px;background:#f3ebd8;overflow:hidden;cursor:zoom-in;transition:transform .25s ease,box-shadow .25s ease;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-@media(hover:hover) and (pointer:fine){.pic:hover{transform:translateY(-2px);box-shadow:0 6px 18px var(--lift)}}
+main{overflow-x:clip}
+main,footer{--gut:clamp(20px,5vw,80px);max-width:calc(1360px + 2*var(--gut));margin:0 auto;padding-left:max(var(--gut),env(safe-area-inset-left,0px));padding-right:max(var(--gut),env(safe-area-inset-right,0px))}
+
+/* ---- first screen: wall text beside the first painting ---- */
+.hall{--lead:min(calc(100vh - 190px),54vw,780px);--lead:min(calc(100svh - 190px),54vw,780px);display:grid;grid-template-columns:minmax(0,1fr) var(--lead);gap:clamp(40px,6vw,104px);align-items:end;padding:clamp(40px,7vh,88px) 0 clamp(56px,8vw,120px)}
+.wall{display:flex;flex-direction:column;gap:20px;padding-bottom:110px}
+h1{font:400 clamp(34px,3.9vw,60px)/1.03 Newsreader,Georgia,"Times New Roman",serif;letter-spacing:-.022em;margin:0 0 8px;text-wrap:balance}
+.wall p{margin:0;max-width:33em;font-size:17px;line-height:1.6;color:var(--body);text-wrap:pretty}
+.wall .by{font-size:14px;color:var(--mute);padding-top:16px;border-top:1px solid var(--rule);margin-top:6px}
+
+/* ---- the plates ---- */
+.hall,.hang{position:relative;z-index:0}
+.hang{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:clamp(28px,4.4vw,80px);row-gap:clamp(56px,6vw,104px);align-items:start;padding-bottom:clamp(64px,8vw,128px)}
+.w{margin:0;display:flex;flex-direction:column;gap:16px;position:relative}
+/* At night each plate sits in a pool of light (a static gradient, painted once). */
+.w::before{content:"";position:absolute;z-index:-1;left:-18%;right:-18%;top:-22%;height:125%;background:radial-gradient(closest-side,var(--glow),transparent);pointer-events:none}
+.pic{display:block;width:100%;height:auto;aspect-ratio:1;padding:0;border:0;border-radius:2px;background:#f3ebd8;overflow:hidden;cursor:zoom-in;box-shadow:0 0 0 1px var(--frame),0 1px 2px var(--frame),0 22px 34px -26px var(--shade);transition:transform .3s cubic-bezier(.2,.7,.3,1),box-shadow .3s ease;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+@media(hover:hover) and (pointer:fine){
+  .pic:hover{transform:translateY(-3px);box-shadow:0 0 0 1px var(--frame),0 2px 4px var(--frame),0 30px 44px -26px var(--shade)}
+  .w:has(.pic:hover) h3{color:var(--acc)}
+}
 .pic:active{transform:scale(.985);transition-duration:.08s}
-.pic:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.pic:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:4px}
 .pic canvas{display:block;width:100%;height:100%}
-figcaption{display:flex;flex-direction:column;gap:1px;padding:0 2px}
-figcaption b{font:500 18px/1.25 Newsreader,Georgia,"Times New Roman",serif}
-figcaption span{font-size:14px;color:var(--mute)}
-footer{max-width:calc(1480px + 2*max(16px,3vw));margin:0 auto;padding:18px max(16px,3vw) 36px;padding-left:max(16px,3vw,env(safe-area-inset-left,0px));padding-right:max(16px,3vw,env(safe-area-inset-right,0px));padding-bottom:calc(36px + env(safe-area-inset-bottom,0px));color:var(--mute);font-size:14px}
+/* Gallery label: name, place and date, then what became of it. */
+figcaption{display:flex;flex-direction:column;gap:3px;padding:0 1px}
+figcaption h3{font:500 21px/1.2 Newsreader,Georgia,"Times New Roman",serif;letter-spacing:-.01em;margin:0 0 2px;transition:color .2s ease}
+figcaption p{margin:0;font-size:15px;line-height:1.4}
+figcaption .pl{color:var(--body)}
+figcaption .fa{font:italic 400 16px/1.4 Newsreader,Georgia,"Times New Roman",serif;color:var(--mute)}
+.hall .w{gap:18px}
+.hall figcaption h3{font-size:clamp(22px,1.9vw,27px)}
+
+footer{color:var(--mute);font-size:14px;line-height:1.55}
+footer>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 40px;border-top:1px solid var(--rule);padding:22px 0 calc(40px + env(safe-area-inset-bottom,0px))}
+footer p{margin:0;max-width:62ch}
+
 /* Large view. vh first, then dvh/svh where supported: the painting is sized from svh so
    the iOS URL bar showing or hiding never resizes (and so never rebuilds) its canvas. */
-dialog{border:0;padding:0;border-radius:14px;background:var(--card);color:var(--ink);width:min(1240px,96vw);max-width:96vw;max-height:94vh;max-height:94dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-dialog::backdrop{background:rgba(18,16,13,.72)}
+dialog{border:0;padding:0;border-radius:8px;background:var(--card);color:var(--ink);width:min(1240px,96vw);max-width:96vw;max-height:94vh;max-height:94dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-shadow:0 30px 80px -30px rgba(0,0,0,.6)}
+dialog::backdrop{background:rgba(22,17,12,.8)}
 dialog[open]{animation:rise .22s cubic-bezier(.2,.7,.3,1)}
 dialog[open]::backdrop{animation:fade .22s ease-out}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
 @keyframes fade{from{opacity:0}}
-.dv{--dp:clamp(12px,1.6vw,20px);--tp:0px;display:flex;gap:clamp(16px,2vw,28px);padding:var(--dp)}
-.big{flex:none;align-self:flex-start;width:min(86vh,calc(96vw - 400px));width:min(86svh,calc(96vw - 400px));aspect-ratio:1;border-radius:8px;overflow:hidden;background:#f3ebd8}
+.dv{--dp:clamp(12px,1.6vw,20px);--tp:0px;display:flex;gap:clamp(16px,2.2vw,32px);padding:var(--dp)}
+.big{flex:none;align-self:flex-start;width:min(86vh,calc(96vw - 400px));width:min(86svh,calc(96vw - 400px));aspect-ratio:1;border-radius:3px;overflow:hidden;background:#f3ebd8}
 .big canvas{display:block;width:100%;height:100%}
 .dt{flex:1;display:flex;flex-direction:column;gap:12px;padding:8px 6px 6px 0;min-width:240px}
-.dt h2{font:500 clamp(26px,2.4vw,34px)/1.08 Newsreader,Georgia,"Times New Roman",serif;letter-spacing:-.02em;margin:24px 0 0;padding-right:48px;text-wrap:balance}
+.dt h2{font:500 clamp(27px,2.5vw,36px)/1.08 Newsreader,Georgia,"Times New Roman",serif;letter-spacing:-.02em;margin:24px 0 0;padding-right:48px;text-wrap:balance}
 .dm{margin:0;color:var(--mute)}
-#dx{margin:4px 0 0;max-width:62ch}
+#dx{margin:4px 0 0;max-width:62ch;color:var(--body);font-size:17px;line-height:1.6}
 dl{margin:6px 0 0;display:grid;gap:10px}
 dl div{border-top:1px solid var(--edge);padding-top:9px}
 dt{font-size:14px;color:var(--mute)}
 dd{margin:0}
+#df{font:italic 400 17px/1.45 Newsreader,Georgia,"Times New Roman",serif}
 .nav{display:flex;gap:10px;margin-top:auto;padding-top:14px}
-.nav button,.x{font:500 15px "Instrument Sans",system-ui,-apple-system,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--edge);background:transparent;color:var(--ink);cursor:pointer;-webkit-user-select:none;user-select:none}
+.nav button,.x{font:500 15px "Instrument Sans",system-ui,-apple-system,sans-serif;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer;-webkit-user-select:none;user-select:none;transition:border-color .15s ease,color .15s ease,background-color .15s ease}
 @media(hover:hover) and (pointer:fine){.nav button:hover,.x:hover{border-color:var(--acc);color:var(--acc)}}
 .nav button:active,.x:active{background:var(--edge)}
 .x{position:sticky;top:12px;float:right;z-index:2;margin:12px 12px -56px 0;width:44px;padding:0;font-size:22px;line-height:1;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.12)}
-@media(max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card h1{font-size:clamp(26px,3.6vw,38px)}.card p{font-size:15px}}
+
+/* Tablets and small laptops: two columns. */
+.life{padding:clamp(8px,1.5vw,24px) 0 clamp(24px,3vw,40px)}
+.lhd{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(28px,4vw,80px);align-items:start;border-top:1px solid var(--rule);padding-top:clamp(26px,2.6vw,40px);margin-bottom:clamp(22px,2.4vw,36px)}
+h2.big2{font:300 clamp(32px,3.2vw,52px)/1.06 Newsreader,Georgia,"Times New Roman",serif;letter-spacing:-.018em;margin:0;text-wrap:balance}
+.lhd p{margin:0 0 .3em;max-width:36em;text-wrap:pretty}
+.tl{--lab:clamp(17rem,27vw,23rem);--gap:28px}
+.tl ol{list-style:none;margin:0;padding:0}
+.tr,.tl li,.ax{display:grid;grid-template-columns:var(--lab) minmax(0,1fr);column-gap:var(--gap)}
+.tl li{border-top:1px solid var(--edge)}
+.tl li:last-child{border-bottom:1px solid var(--edge)}
+.lb{display:flex;flex-direction:column;justify-content:center;padding:11px 0}
+.lb b{font:500 17px/1.25 Newsreader,Georgia,"Times New Roman",serif}
+.lb span{font-size:14px;line-height:1.4;color:var(--mute)}
+.tk{position:relative;min-height:22px}
+.tk i{position:absolute;top:0;bottom:0;width:1px;background:var(--edge)}
+.tk i.an{width:0;border-left:1px dashed var(--acc);background:none}
+.bar{position:absolute;top:50%;height:10px;margin-top:-5px;border-radius:5px;background:var(--bar);min-width:4px}
+.bar.fd{border-radius:5px 0 0 5px;background:linear-gradient(90deg,var(--bar) var(--s),transparent)}
+/* still standing: the bar runs off the end of the axis as an arrow */
+.bar.on{border-radius:5px 0 0 5px}
+.bar.on::after{content:"";position:absolute;left:100%;top:-4px;border:9px solid transparent;border-left:12px solid var(--bar);border-right:0}
+/* the fire of 356 BC at Ephesus: a nick in the bar */
+.bar .nick{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1px;background:var(--bg)}
+.tr .tk{min-height:44px}
+.tr .tk>span{position:absolute;bottom:8px;padding-left:9px;width:max-content;max-width:40%;font:italic 400 15px/1.3 Newsreader,Georgia,serif;color:var(--mute)}
+.ax .tk{min-height:34px}
+.ax .tk i{bottom:auto;height:6px}
+.ax .tk span{position:absolute;top:9px;transform:translateX(-50%);font-size:13px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ax .tk span:first-of-type{transform:translateX(-14%)}
+.ax .tk span:last-of-type{transform:translateX(-86%)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(max-width:1100px){.ax .tk span.o{display:none}.tl{--lab:16rem;--gap:22px}}
+@media(max-width:900px){.lhd{grid-template-columns:minmax(0,1fr);gap:18px}}
+@media(max-width:560px){
+  .tl{--lab:minmax(0,1fr);--gap:0px}
+  .tr,.tl li,.ax{grid-template-columns:minmax(0,1fr)}
+  .tr .lb,.ax .lb{display:none}
+  .lb{padding:12px 0 4px}
+  .tl li .tk{min-height:26px;margin-bottom:8px}
+  .tr .tk{min-height:60px}
+  .tr .tk>span{transform:translateX(-100%);padding:0 9px 0 0;text-align:right;max-width:60%}
+  .tr .tk>span span{display:block}
+  .ax .tk span.o{display:none}
+}
+@media(max-width:1000px){.hang{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Tablet portrait and phones: the wall text comes first, the first painting below it. */
+@media(max-width:900px){
+  .hall{grid-template-columns:minmax(0,1fr);gap:36px;align-items:start;padding-top:clamp(32px,6vw,56px)}
+  .wall{padding-bottom:0}.wall p{max-width:36em}
+  h1{font-size:clamp(34px,5.6vw,48px)}
+  .hall .w{width:min(100%,calc(100vh - 120px));width:min(100%,calc(100svh - 120px))}
+}
 /* Stacked large view (tablet portrait, phones): Previous/Next stay pinned to the bottom. */
 @media(max-width:860px){
   .dv{flex-direction:column;--tp:4px}.big{width:min(100%,calc(94vh - 40px));width:min(100%,calc(94svh - 40px));margin:0 auto;align-self:center}
@@ -90,9 +168,23 @@ dd{margin:0}
   .nav{position:sticky;bottom:0;z-index:1;margin:auto calc(-1*(var(--tp) + var(--dp))) calc(-1*var(--dp));padding:12px calc(var(--tp) + var(--dp));padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--edge)}
   .nav button{flex:1}
 }
+/* Phones, portrait: one plate per row, nearly edge to edge. */
+@media(max-width:600px){
+  main,footer{--gut:16px}
+  /* Phones: title and a line of how to use it, then the first painting, then the wall text. */
+  .hall{display:flex;flex-direction:column;gap:0;padding:28px 0 56px}.wall{display:contents}
+  .wall>*,.wall p{margin-left:4px;margin-right:4px}
+  h1{order:1}.wall .how{order:2;margin-top:14px}#lead{order:3;margin:26px 0 32px}.wall .list{order:4}.wall .by{order:5;margin-top:20px}
+  h1{font-size:clamp(32px,9vw,38px);line-height:1.06;margin-bottom:4px}
+  .wall p{font-size:16.5px}
+  .hang{grid-template-columns:minmax(0,1fr);row-gap:52px}
+  .w{gap:14px}figcaption{padding:0 4px}
+  .hall .w{width:100%}
+  .hall figcaption h3,figcaption h3{font-size:22px}
+  footer>div{padding-left:4px;padding-right:4px}
+}
 /* Phones, portrait: the large view becomes a full-screen sheet with the painting edge to edge. */
 @media(max-width:560px){
-  .grid{grid-template-columns:minmax(0,1fr)}.card h1{font-size:28px}
   dialog{inset:0;margin:0;width:100%;max-width:100%;height:100%;max-height:100%;border-radius:0}
   .dv{--dp:0px;--tp:16px;min-height:100%;gap:16px;padding-top:env(safe-area-inset-top,0px)}
   .big{width:100%;border-radius:0}
@@ -100,12 +192,13 @@ dd{margin:0}
   .x{top:calc(12px + env(safe-area-inset-top,0px));margin:calc(12px + env(safe-area-inset-top,0px)) 12px calc(-56px - env(safe-area-inset-top,0px)) 0}
 }
 @supports(height:100dvh){@media(max-width:560px){dialog{height:100dvh;max-height:100dvh}}}
-@media(max-width:360px){.card h1{font-size:26px}}
 /* Phones, landscape: full-screen sheet, painting pinned on the left, text scrolls beside it. */
 @media(max-height:520px) and (orientation:landscape){
+  .hall{--lead:min(calc(100vh - 48px),50vw);--lead:min(calc(100svh - 48px),50vw);grid-template-columns:minmax(0,1fr) var(--lead);padding-top:24px;align-items:start}
+  .hall .w{width:100%}.wall{padding-bottom:0}h1{font-size:30px}.wall p{font-size:16px}
   dialog{inset:0;margin:0;width:100%;max-width:100%;height:100%;max-height:100%;border-radius:0}
   .dv{flex-direction:row;--dp:12px;--tp:0px;gap:18px;min-height:100%;padding:12px max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px))}
-  .big{position:sticky;top:12px;align-self:flex-start;width:min(calc(100vh - 24px),50vw);width:min(calc(100svh - 24px),50vw);margin:0;border-radius:8px}
+  .big{position:sticky;top:12px;align-self:flex-start;width:min(calc(100vh - 24px),50vw);width:min(calc(100svh - 24px),50vw);margin:0;border-radius:3px}
   .dt{padding:0;min-width:0}.dt h2{margin-top:6px;padding-right:52px}
   .nav{position:sticky;bottom:0;z-index:1;margin:auto 0 0;padding:10px 0;padding-bottom:max(10px,env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--edge)}.nav button{flex:1}
   .x{top:12px;margin:12px max(12px,env(safe-area-inset-right,0px)) -56px 0}
@@ -115,16 +208,30 @@ dd{margin:0}
 </style>
 </head>
 <body>
-<main>
-  <div class="grid" id="grid">
-    <section class="card">
-      <h1>All seven wonders of the ancient world, drawn and set in motion.</h1>
-      <p>Every scene is painted live in your browser by code, with no photographs and no image models. Choose one to see it large.</p>
+<main id="grid">
+  <section class="hall" aria-labelledby="title">
+    <div class="wall">
+      <h1 id="title">All seven wonders of the ancient world, drawn and set in motion.</h1>
+      <p class="list">Greek travellers kept lists of the sights worth a long journey. The best known, a poem by Antipater of Sidon in the 2nd century BC, names six of the seven here; the Lighthouse of Alexandria later took the place of his walls of Babylon. Only the Great Pyramid still stands.</p>
+      <p class="how">Each painting is made live in your browser by code, with no photographs and no image models. Choose one to see it large.</p>
       <p class="by">After @devteamdrew’s Claude Fable 5.2 piece.</p>
-    </section>
-  </div>
+    </div>
+    <h2 class="vh">The paintings</h2>
+    <div id="lead"></div>
+  </section>
+  <section class="hang" id="hang" aria-label="The other six wonders"></section>
+  <section class="life" aria-labelledby="lh">
+    <div class="lhd">
+      <h2 class="big2" id="lh">How long each one stood</h2>
+      <p>Drawn to scale from 2600 BC to AD 1500. The Great Pyramid was nearly two thousand years old when the next of the seven was built, and it has outlasted all of them. The Colossus stood only about 54 years, so all seven can have stood at once for half a century at most. A bar that fades marks a slow or uncertain end.</p>
+    </div>
+    <div class="tl" id="tl"></div>
+  </section>
 </main>
-<footer>Dates are approximate. Facts follow Pliny the Elder, Strabo, Pausanias, Diodorus and modern excavations.</footer>
+<footer><div>
+  <p><b>Sources.</b> The list of seven follows Antipater of Sidon (<cite>Greek Anthology</cite> 9.58), with the Lighthouse in place of the walls of Babylon as in later lists. Facts follow Pliny the Elder, Strabo, Pausanias, Diodorus Siculus, Berossus as quoted by Josephus, and modern excavations. All dates are approximate.</p>
+  <p>Seven paintings drawn with Canvas 2D code. Set in Newsreader and Instrument Sans.</p>
+</div></footer>
 <dialog id="dlg" aria-labelledby="dn" aria-describedby="dx">
   <button class="x" type="button" id="cl" aria-label="Close" autofocus>×</button>
   <div class="dv">
