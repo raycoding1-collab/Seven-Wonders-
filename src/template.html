@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seven Wonders in Motion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Instrument+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a quiet picture-book portfolio, the paintings do the talking
+   IDEA a set of seven hand-pulled print plates laid out on a table with their title card
+   PICTURE seven living gouache scenes, one per wonder, each a 1000-unit canvas painting
+   COLOUR warm white table, cream paper plates, lapis ink for focus; deep slate at night
+   TYPE Newsreader for titles and names, Instrument Sans for small captions
+   LAYOUT 4 columns (title card + 7 plates) on laptops, 2 at 720px, 1 on phones */
+:root{color-scheme:light dark;--bg:light-dark(#f7f4ed,#141619);--ink:light-dark(#24211d,#ece6da);--mute:light-dark(#6b6358,#a59d90);--card:light-dark(#fffdf8,#1d2024);--edge:light-dark(#e3dccd,#2c3036);--acc:light-dark(#2a5aa3,#8fb3ea)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+main{padding:clamp(16px,3vw,40px) max(16px,3vw) 8px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.6vw,22px);max-width:1480px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:clamp(18px,1.8vw,28px);display:flex;flex-direction:column;gap:14px}
+h1{font:500 clamp(22px,1.95vw,34px)/1.08 Newsreader,Georgia,serif;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.card p{margin:0;color:var(--mute);font-size:clamp(13px,1vw,15px);line-height:1.45}
+.card .by{border-top:1px solid var(--edge);padding-top:12px;margin-top:auto}
+.w{margin:0;display:flex;flex-direction:column;gap:10px}
+.pic{display:block;width:100%;aspect-ratio:1;padding:0;border:1px solid var(--edge);border-radius:6px;background:#f3ebd8;overflow:hidden;cursor:zoom-in;transition:transform .25s ease,box-shadow .25s ease}
+.pic:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(40,30,15,.14)}
+.pic:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.pic canvas{display:block;width:100%;height:100%}
+figcaption{display:flex;flex-direction:column;gap:1px;padding:0 2px}
+figcaption b{font:500 18px/1.25 Newsreader,Georgia,serif}
+figcaption span{font-size:14px;color:var(--mute)}
+footer{max-width:1480px;margin:0 auto;padding:18px max(16px,3vw) 36px;color:var(--mute);font-size:14px}
+dialog{border:0;padding:0;border-radius:14px;background:var(--card);color:var(--ink);width:min(1240px,96vw);max-height:94vh;overflow:auto}
+dialog::backdrop{background:rgba(18,16,13,.72)}
+.dv{display:flex;gap:clamp(16px,2vw,28px);padding:clamp(12px,1.6vw,20px)}
+.big{flex:none;width:min(86vh,calc(96vw - 400px));aspect-ratio:1;border-radius:8px;overflow:hidden;background:#f3ebd8}
+.big canvas{display:block;width:100%;height:100%}
+.dt{flex:1;display:flex;flex-direction:column;gap:12px;padding:8px 6px 6px 0;min-width:240px}
+.dt h2{font:500 clamp(26px,2.4vw,34px)/1.08 Newsreader,Georgia,serif;letter-spacing:-.02em;margin:24px 0 0;text-wrap:balance}
+.dm{margin:0;color:var(--mute)}
+#dx{margin:4px 0 0;max-width:62ch}
+dl{margin:6px 0 0;display:grid;gap:10px}
+dl div{border-top:1px solid var(--edge);padding-top:9px}
+dt{font-size:14px;color:var(--mute)}
+dd{margin:0}
+.nav{display:flex;gap:10px;margin-top:auto;padding-top:14px}
+.nav button,.x{font:500 15px "Instrument Sans",sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--edge);background:transparent;color:var(--ink);cursor:pointer}
+.nav button:hover,.x:hover{border-color:var(--acc);color:var(--acc)}
+.x{position:absolute;top:12px;right:12px;width:44px;padding:0;font-size:22px;line-height:1;background:var(--card)}
+@media(max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card h1{font-size:clamp(26px,3.6vw,38px)}.card p{font-size:15px}}
+@media(max-width:860px){.dv{flex-direction:column}.big{width:100%}.dt{min-width:0;padding:0 4px 6px}.dt h2{margin-top:4px}}
+@media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}.card h1{font-size:28px}}
+@media(prefers-reduced-motion:reduce){.pic{transition:none}.pic:hover{transform:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="grid" id="grid">
+    <section class="card">
+      <h1>All seven wonders of the ancient world, drawn and set in motion.</h1>
+      <p>Every scene is painted live in your browser by code, with no photographs and no image models. Choose one to see it large.</p>
+      <p class="by">After @devteamdrew’s Claude Fable 5.2 piece.</p>
+    </section>
+  </div>
+</main>
+<footer>Dates are approximate. Facts follow Pliny the Elder, Strabo, Pausanias, Diodorus and modern excavations.</footer>
+<dialog id="dlg" aria-labelledby="dn">
+  <div class="dv">
+    <div class="big"><canvas id="bc" width="1" height="1"></canvas></div>
+    <div class="dt">
+      <h2 id="dn"></h2>
+      <p class="dm" id="dm"></p>
+      <p id="dx"></p>
+      <dl><div><dt>Height</dt><dd id="dh"></dd></div><div><dt>Fate</dt><dd id="df"></dd></div></dl>
+      <div class="nav"><button type="button" id="pv">Previous</button><button type="button" id="nx">Next</button></div>
+    </div>
+  </div>
+  <button class="x" type="button" id="cl" aria-label="Close">×</button>
+</dialog>
+<script>
+/*SCRIPT*/
+</script>
+</body>
+</html>
