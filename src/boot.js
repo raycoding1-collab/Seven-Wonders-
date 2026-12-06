@@ -19,23 +19,30 @@ const WONDERS=[
 ];
 
 // ---- resolution and memory policy -------------------------------------------
-// Plates are drawn at up to 2x. If this device proves too slow to animate them
-// at that size (or reports 2 GB of memory or less), later builds use 1.5x,
-// about half the pixels to paint per frame. Built scenes hold their offscreen
-// layers; past a memory budget the ones farthest off screen are released
-// (they keep their last frame and are rebuilt before they come back).
-let LOW=(navigator.deviceMemory||8)<=2;
-const MAXPX=2048,dprNow=()=>Math.min(D,LOW?1.5:2);
-let BUDGET=(matchMedia("(pointer: coarse)").matches?64:256)*1048576;
+// Plates are drawn at up to 2x. Phones and tablets (coarse pointer), devices
+// reporting 2 GB of memory or less, and computers too slow to animate at 2x
+// (see tick) use 1.5x: about half the pixels to hold and paint per frame.
+// Every canvas the page holds counts against one memory budget (see total):
+// the plates, the large view, the offscreen layers of each built scene, a job
+// being built and the paper cache. Past the budget the scenes farthest off
+// screen are released and their plates emptied; they are rebuilt before they
+// come back. On touch devices plates are built ahead only within a screen of
+// the viewport, those more than two screens away are released once half the
+// budget is used, and animation runs at 30 fps.
+const MB=1048576,DM=navigator.deviceMemory||(TOUCH?3:8);
+let LOW=TOUCH||DM<=2;
+const MAXPX=TOUCH?1024:2048,dprNow=()=>Math.min(D,LOW?1.5:2);
+let BUDGET=(TOUCH?(DM<=2?32:48):256)*MB;
 
 // A Scene paints one wonder into one canvas. Builds run in slices (see mk);
 // the canvas keeps showing its last frame until the new build is complete.
 class Scene{
-  constructor(w,cv){this.w=w;this.cv=cv;this.x=cv.getContext('2d');this.px=0;this.want=0;this.wd=D;this.at=0;this.f=null;this.B=null;this.job=null;this.bad=0;this.drawn=false;this.painted=false;this.used=0;this.src=null}
-  measure(now){const d=dprNow(),px=Math.min(MAXPX,Math.round(this.cv.getBoundingClientRect().width*d));if(px&&px!==this.want){this.want=px;this.wd=d;this.at=now}}
+  constructor(w,cv){this.w=w;this.cv=cv;this.x=cv.getContext('2d');this.px=0;this.want=0;this.wd=D;this.at=0;this.f=null;this.B=null;this.job=null;this.bad=0;this.drawn=false;this.painted=false;this.used=0;this.src=null;this.hold=0;this.dropAt=-1e9}
+  // layout width, so transforms (the pressed plate's scale) never cause a rebuild
+  measure(now){const d=dprNow(),px=Math.min(MAXPX,Math.round(this.cv.clientWidth*d));if(px&&px!==this.want){this.want=px;this.wd=d;this.at=now}}
   // should a (re)build start now? (immediately if there is nothing built,
-  // after the size has settled for 180ms otherwise)
-  due(now){const w=this.want;if(!w||this.src||w===this.bad)return false;
+  // after the size has settled for 180ms otherwise; never before `hold`)
+  due(now){const w=this.want;if(!w||this.src||w===this.bad||now<this.hold)return false;
     const have=this.job?this.job.px:this.f?this.px:0;
     return have!==w&&((!this.f&&!this.job)||now-this.at>180)}
   busy(now){return!!this.job||this.due(now)}
@@ -43,8 +50,11 @@ class Scene{
   start(){
     if(this.job){this.job.B.free();this.job=null}
     const px=this.want,make=SC[this.w.k];if(!px||!make)return;
+    // on touch devices a rebuild lets go of the old layers first (the canvas
+    // keeps its last frame), so two builds of one scene never coexist
+    if(TOUCH&&this.B){this.B.free();this.B=null;this.f=null}
     const t0=performance.now();let B=null;
-    try{B=mk(px/1000,nq(this.wd));this.job={B,f:make(B,RNG(this.w.seed)),px,t0,a:performance.now()-t0}}
+    try{B=mk(px/1000,nq(this.wd));const f=make(B,RNG(this.w.seed));PEAK[this.w.k]=B.bytes()/(px*px*4)+1;this.job={B,f,px,t0,a:performance.now()-t0}}
     catch(e){console.error(this.w.k,e);if(B)B.free();this.bad=px}
   }
   // run queued work until `end`; true once the build is finished (or failed)
@@ -57,11 +67,23 @@ class Scene{
     this.draw(t??clock(performance.now()))}
   // release the offscreen layers; the canvas keeps its last frame
   drop(){if(this.B)this.B.free();if(this.job)this.job.B.free();this.B=this.job=null;this.f=null}
+  // release the layers and empty the canvas too (for plates off screen)
+  park(){this.drop();if(this.cv.width>1){this.cv.width=this.cv.height=1;this.painted=this.drawn=false}}
   draw(t){const f=this.src?this.src.f:this.f;if(!f)return false;const x=this.x,k=this.cv.width/1000;x.setTransform(k,0,0,k,0,0);
     try{f(x,t)}catch(e){console.error(this.w.k,e);if(this.src)this.src=null;else{this.drop();this.bad=this.px}return false}
     this.drawn=this.painted=true;this.used=performance.now();return true}
 }
-const LOG=[],RM=matchMedia('(prefers-reduced-motion: reduce)'),clock=now=>RM.matches?14:now/1000;
+// Peak bytes of each scene's build per device pixel, learnt from its last
+// build (all layers plus the paper); a scene not built yet is assumed at 8.
+const PEAK={},LOG=[],RM=matchMedia('(prefers-reduced-motion: reduce)');
+
+// ---- motion ------------------------------------------------------------------
+// "Pause motion" stops all animation: each plate keeps one still frame and
+// nothing is drawn until something changes. The choice is remembered; with
+// no choice made, reduced motion means paused (on the same frame as before).
+const MOK='wonders-motion',pref=()=>{try{return localStorage.getItem(MOK)}catch(e){return null}};
+let still=pref()?pref()==='paused':RM.matches,frozen=14,tOff=0;
+const clock=now=>still?frozen:(now-tOff)/1000;
 
 const grid=document.getElementById('grid'),dlg=document.getElementById('dlg'),bigCv=document.getElementById('bc'),bigBox=bigCv.parentElement;
 // The first plate hangs large beside the wall text; the other six hang below.
@@ -120,11 +142,13 @@ function openW(i,fromHash){
   if(!dlg.open){lastFocus=document.activeElement;dlg.showModal()}
   dlg.scrollTop=0;
   if(big)big.drop();
-  big=new Scene(w,bigCv);big.measure(performance.now());
+  const now=performance.now();
+  // Previous/Next/swipe: a build of its own waits until the choice settles
+  big=new Scene(w,bigCv);big.measure(now);big.hold=wasOpen?now+300:0;
   // On phones the plate and the large view are about the same size, so the
   // large view draws with the plate's build instead of making its own.
-  const g=scenes[cur];g.measure(performance.now());
-  if(big.want&&g.want>=big.want*.85)big.src=g;
+  const g=scenes[cur];g.measure(now);
+  if(big.want&&g.want>=big.want*(TOUCH?.75:.85))big.src=g;
   // until it is ready, show the plate's last frame scaled up rather than a blank
   bigCv.width=bigCv.height=big.want||1;
   if(g.painted&&big.want){const x=big.x;x.setTransform(1,0,0,1,0,0);x.drawImage(g.cv,0,0,big.want,big.want)}
@@ -134,7 +158,8 @@ function openW(i,fromHash){
 }
 function closeW(){if(dlg.open)dlg.close()}
 dlg.addEventListener('close',()=>{const b=grid.querySelector(`.pic[data-i="${cur}"]`);if(big)big.drop();big=null;cur=-1;bigCv.width=bigCv.height=1;
-  try{if(pushed){pushed=false;history.back()}else history.replaceState(null,'',location.pathname+location.search)}catch(e){}(b||lastFocus)?.focus?.();kick()});
+  // step back only over our own entry, never out of the page (or its host)
+  try{const own=pushed&&history.state&&history.state.wonder;pushed=false;if(own)history.back();else history.replaceState(null,'',location.pathname+location.search)}catch(e){}(b||lastFocus)?.focus?.();evict();kick()});
 grid.addEventListener('click',e=>{const b=e.target.closest('.pic');if(b)openW(+b.dataset.i)});
 document.getElementById('pv').addEventListener('click',()=>openW(cur-1));
 document.getElementById('nx').addEventListener('click',()=>openW(cur+1));
@@ -166,62 +191,105 @@ bigBox.style.touchAction='pan-y pinch-zoom';
 // ---- scheduling -------------------------------------------------------------
 // One rAF loop draws the live canvases. Build work runs in a separate task
 // after the frame, one slice per frame: big if a blank canvas is waiting,
-// small for building ahead. Nothing runs while the page is hidden.
-const total=()=>scenes.reduce((a,s)=>a+s.bytes(),0)+(big&&!big.src?big.bytes():0);
+// small for building ahead. Only one build exists at a time. The loop stops
+// when nothing is animating and no work is waiting, and nothing runs while
+// the page is hidden.
+const cvB=c=>c.width*c.height*4,live1=s=>s.src?s.src.f:s.f;
+const total=()=>{let n=paperBytes()+cvB(bigCv);for(const s of scenes)n+=s.bytes()+cvB(s.cv);if(big&&!big.src)n+=big.bytes();return n};
 const gap=s=>{const r=s.cv.getBoundingClientRect();return r.bottom<0?-r.bottom:r.top>innerHeight?r.top-innerHeight:0};
+const est=s=>{const px=s.want||1;return px*px*4*((PEAK[s.w.k]||8)+(s.cv.width<2?1:0))};
 function evict(){
-  let tot=total();if(tot<=BUDGET)return;
+  const now=performance.now(),has=s=>s.B||s.job;
   const keep=new Set(big?[big.src,scenes[(cur+1)%NW],scenes[(cur+NW-1)%NW]]:visible);
+  let tot=total();
+  // touch: past half the budget, plates more than two screens away are let go,
+  // farthest first (they are only built again once within one screen)
+  if(TOUCH&&tot>BUDGET/2){const far=scenes.filter(s=>has(s)&&!keep.has(s)&&!visible.has(s)).map(s=>[s,gap(s)]).filter(e=>e[1]>2*innerHeight).sort((a,b)=>b[1]-a[1]);
+    for(const[s]of far){if(tot<=BUDGET/2)break;const b=s.bytes()+cvB(s.cv);s.park();tot-=b-cvB(s.cv)}}
+  if(tot<=BUDGET)return;
   // farthest from the screen first (behind the dialog: least recently drawn)
-  const c=scenes.filter(s=>s.B&&!keep.has(s)).map(s=>[s,big?-s.used:gap(s)]).sort((a,b)=>b[1]-a[1]);
-  for(const[s]of c){if(tot<=BUDGET)break;tot-=s.bytes();s.drop()}
+  const c=scenes.filter(s=>has(s)&&!keep.has(s)).map(s=>[s,big?-s.used:gap(s)]).sort((a,b)=>b[1]-a[1]);
+  for(const[s]of c){if(tot<=BUDGET)break;const b=s.bytes()+cvB(s.cv);
+    if(visible.has(s))s.drop();else s.park();s.dropAt=now;tot-=b-cvB(s.cv)}
+}
+// May an off-screen scene be built ahead of time? Only once the resolution is
+// settled, if its expected peak fits in what is left of the budget, not within
+// 10 s of being released for room, and at most 20 times a minute. On touch
+// devices only within a screen of the viewport, and not while scrolling.
+const ahead=[];
+function mayAhead(s,now,tot,near){
+  if(!settled||now-s.dropAt<10000||BUDGET-tot<est(s))return false;
+  if(TOUCH&&!near&&(now-lastScroll<250||gap(s)>innerHeight))return false;
+  while(ahead.length&&now-ahead[0]>60000)ahead.shift();
+  return ahead.length<20;
 }
 // What to work on next, and for how long (ms) per slice. Visible blank plates
 // come first, then visible plates being resized, then plates nearest the
-// screen. Off-screen plates are only built once the resolution is settled
-// and while they fit in the memory budget; a plate that is already built is
-// only rebuilt (e.g. after a resize) once it is visible.
+// screen; a build already under way wins a tie. A plate that is already
+// built is only rebuilt (e.g. after a resize) once it is visible.
 let settled=LOW;setTimeout(()=>{settled=true;kick()},3000);
 function nextWork(now){
-  if(big){const s=big.src||big;if(s.busy(now))return[s,!s.painted&&!big.painted?60:16];
+  const tot=total();let best=null,bp=1e9;
+  const offer=(s,p,ms)=>{if(s.job)p-=.5;if(p<bp){bp=p;best=[s,ms]}};
+  if(big){const s=big.src||big;if(s.busy(now))offer(s,0,!s.painted&&!big.painted?60:16);
     // build the neighbours ahead too, when they can share the plate's build
-    if(big.src)for(const d of[1,-1]){const g=scenes[(cur+d+NW)%NW];g.measure(now);if(g.job||!g.f&&g.busy(now))return[g,6]}
-    return null}
-  let best=null,bp=1e9,room=-1;
+    else if(big.src)for(const d of[1,-1]){const g=scenes[(cur+d+NW)%NW];g.measure(now);
+      if(g.job||!g.f&&g.busy(now)&&mayAhead(g,now,tot,true)){offer(g,2,6);break}}
+    return best}
   for(const s of scenes){const v=visible.has(s);
-    if(!v){if(!settled||s.f&&!s.job)continue;
-      if(!s.job){if(room<0){const b=scenes.reduce((m,o)=>Math.max(m,o.bytes()),0);room=BUDGET-total()>=b?1:0}if(!room)continue}
-      s.measure(now)}
+    if(!v){if(s.f&&!s.job)continue;s.measure(now);if(!s.job&&!(s.busy(now)&&mayAhead(s,now,tot)))continue}
     if(!s.busy(now)||s.f&&!s.job&&now-lastScroll<250)continue;// resizes wait for scrolling to stop
-    const d=gap(s),p=v?(s.painted?1:0):2+Math.max(0,d-(s.job?innerHeight:0));
-    if(p<bp){bp=p;best=[s,v?(s.painted?12:60):6]}}
+    offer(s,v?(s.painted?1:0):2+Math.max(0,gap(s)-(s.job?innerHeight:0)),v?(s.painted?12:60):6)}
   return best;
 }
+const holders=()=>big?[...scenes,big]:scenes;
 let pumpQ=0,worked=0,idle=0;
-function pump(){pumpQ=0;const now=performance.now(),w=nextWork(now);if(!w)return;const[s,ms]=w;worked=1;
-  if(!s.job){s.start();return}// the scene's own drawing code: one task, the rest is sliced
-  if(s.step(now+(idle?Math.max(ms,24):ms)))evict();// longer slices when nothing is animating
+function pump(){pumpQ=0;if(document.hidden)return;const now=performance.now(),w=nextWork(now);if(!w)return;const[s,ms]=w;worked=1;
+  if(!s.job){// one build at a time: a lower-priority one is set aside
+    for(const o of holders())if(o!==s&&o.job){o.job.B.free();o.job=null}
+    if(s!==big&&!visible.has(s))ahead.push(now);
+    s.start();evict();return}// the scene's own drawing code: one task, the rest is sliced
+  if(s.step(now+(idle?Math.max(ms,24):ms))){evict();if(!holders().some(o=>o.job))paperFree()}// longer slices when nothing is animating
 }
 function kick(){if(!raf&&!document.hidden)raf=requestAnimationFrame(tick)}
-let raf=0,lastT=0,ivs=[],minIv=1e9;
+// wake the loop later for work that is waiting on a timer (size settling,
+// the large view's debounce), since a still page has no frames to wait in
+let kt=0;const later=ms=>{if(!kt)kt=setTimeout(()=>{kt=0;kick()},ms)};
+const waiting=(now,live)=>live.some(s=>{const o=s.src||s;return o.want&&o.want!==o.bad&&o.want!==(o.job?o.job.px:o.f?o.px:0)||s.hold>now});
+let raf=0,lastT=0,ivs=[],minIv=1e9,lastDraw=-1e9;
+const FRAME=TOUCH?1000/30-4:0;// touch: draw at most 30 times a second
 function tick(now){
   raf=0;if(document.hidden){lastT=0;return}
-  const t=clock(now),live=big?[big]:[...visible];let drew=0;
+  const live=big?[big]:[...visible],anim=!still&&live.some(live1);let drew=0;
   for(const s of live){s.measure(now);if(s.src&&s.cv.width!==s.want&&s.want){s.cv.width=s.cv.height=s.want;s.drawn=false}}
-  for(const s of live){if(RM.matches&&s.drawn)continue;if(s.draw(t))drew++}
+  if(still||now-lastDraw>=FRAME){const t=clock(now);
+    for(const s of live){if(still&&s.drawn)continue;if(s.draw(t))drew++}
+    if(drew)lastDraw=now}
   // too slow to animate at full resolution? (ignores frames with build work,
   // and judges against the display's own rate so 30 Hz power saving is fine)
   if(drew&&lastT&&!worked&&!LOW){const iv=now-lastT;minIv=Math.min(minIv,iv);ivs.push(iv);
     if(ivs.length>=60){ivs.sort((a,b)=>a-b);if(ivs[30]>Math.max(22,minIv*1.45)){LOW=true;LOG.push({low:Math.round(now)})}ivs=[];settled=true}}
   lastT=drew?now:0;worked=0;
-  if(!pumpQ&&nextWork(now)){pumpQ=1;idle=!drew;setTimeout(pump,0)}
-  if(drew||pumpQ||live.length)raf=requestAnimationFrame(tick);
+  if(!pumpQ&&nextWork(now)){pumpQ=1;idle=!anim;setTimeout(pump,0)}
+  if(anim||pumpQ||live.some(s=>!s.drawn&&live1(s)))raf=requestAnimationFrame(tick);
+  else if(waiting(now,live))later(200);
 }
 document.addEventListener('visibilitychange',()=>{lastT=0;ivs=[];kick()});
 const repaint=()=>{for(const s of scenes)s.drawn=false;if(big)big.drawn=false;kick()};
-RM.addEventListener?RM.addEventListener('change',repaint):RM.addListener(repaint);
-let lastScroll=0;addEventListener('scroll',()=>{lastScroll=performance.now()},{passive:true});
+let lastScroll=0,st=0;addEventListener('scroll',()=>{lastScroll=performance.now();clearTimeout(st);st=setTimeout(()=>{evict();kick()},300)},{passive:true});
 addEventListener('resize',kick);
+if(window.ResizeObserver){const ro=new ResizeObserver(()=>kick());for(const s of scenes)ro.observe(s.cv);ro.observe(bigCv)}
+
+// ---- pause motion -------------------------------------------------------------
+const moBtns=[...document.querySelectorAll('.mo')];
+function setStill(v,save){
+  if(save)try{localStorage.setItem(MOK,v?'paused':'playing')}catch(e){}
+  if(v!==still){const now=performance.now();if(v)frozen=(now-tOff)/1000;else tOff=now-frozen*1000;still=v;lastDraw=-1e9}
+  for(const b of moBtns)b.setAttribute('aria-pressed',String(still));repaint()}
+moBtns.forEach(b=>b.addEventListener('click',()=>setStill(!still,true)));
+const onRM=()=>{if(!pref())setStill(RM.matches,false)};
+RM.addEventListener?RM.addEventListener('change',onRM):RM.addListener(onRM);
+setStill(still,false);
 kick();
 fromHash();
 
@@ -229,5 +297,5 @@ fromHash();
 window.__wonders={keys:WONDERS.map(w=>w.k),log:LOG,
   render(k,px,t){const w=WONDERS.find(v=>v.k===k);if(!w)return null;const s=new Scene(w,document.createElement('canvas'));s.want=px;s.start();if(!s.job)return null;
     try{s.job.B.flush()}catch(e){console.error(k,e);s.drop();return null}s.commit(t);const u=s.f?s.cv.toDataURL('image/png'):null;s.drop();s.cv.width=s.cv.height=0;return u},
-  stats(){return{low:LOW,budgetMB:BUDGET/1048576,layerMB:+(total()/1048576).toFixed(1),built:scenes.filter(s=>s.f).map(s=>s.w.k),pending:scenes.filter(s=>s.job).map(s=>s.w.k),big:big&&{k:big.w.k,shared:!!big.src,px:big.want,ready:!!(big.src?big.src.f:big.f)}}},
+  stats(){return{low:LOW,touch:TOUCH,still,budgetMB:BUDGET/MB,totalMB:+(total()/MB).toFixed(1),layerMB:+(scenes.reduce((a,s)=>a+s.bytes(),0)/MB).toFixed(1),built:scenes.filter(s=>s.f).map(s=>s.w.k),pending:scenes.filter(s=>s.job).map(s=>s.w.k),big:big&&{k:big.w.k,shared:!!big.src,px:big.want,ready:!!(big.src?big.src.f:big.f)}}},
   setBudget(mb){BUDGET=mb*1048576;evict()}};

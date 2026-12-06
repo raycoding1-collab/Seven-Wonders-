@@ -240,6 +240,7 @@ SC.colossus=(B,R)=>{
     bush(x,R,862,910,22,[C.g1,C.g2,C.g3,C.g4]);bush(x,R,986,880,20,[C.g1,C.g2,C.g3]);bush(x,R,812,955,15,[C.g2,C.g3,C.g4],{n:6});
     tufts(x,R,800,1000,905,990,16,['#7d8a4a','#6f7d44','#9a9a5a','#b7a76a']);
   },{w:240,h:440,ox:-760,oy:-560,seed:8});
+  B.keep(mo,pl);// also drawn over the passing boat each frame
   const back=B.bake(sc,mo,pl,st);
   // the passing lane: inside x 300..790 but outside the hill and the headland;
   // below the waterline only between the hill's foot and the headland's foot

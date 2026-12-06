@@ -3,6 +3,8 @@
 // space; B.k converts units to device pixels. Nothing here loads an image.
 // ---------------------------------------------------------------------------
 let D=Math.min(window.devicePixelRatio||1,2);
+// Phones and tablets (coarse pointer) get a lighter policy: see boot.js.
+const TOUCH=matchMedia('(pointer: coarse)').matches;
 const TAU=Math.PI*2,PI=Math.PI,sin=Math.sin,cos=Math.cos,abs=Math.abs,min=Math.min,max=Math.max;
 const lerp=(a,b,t)=>a+(b-a)*t,L2=(p,q,t)=>[lerp(p[0],q[0],t),lerp(p[1],q[1],t)];
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,smooth01=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
@@ -44,6 +46,7 @@ for(let y=0;y<NT;y++)for(let x=0;x<NT;x++){const i=y*NT+x;
 // screens (q=1/dpr), one per device pixel at 1x. grainRows() works on a
 // band of rows so a big layer can be textured over several short tasks.
 const nq=d=>d>1.4?1/d:1;
+const BAND=1<<17;// pixels per slice of pixel work
 function grainRows(c,amt,seed,k,q,y0,y1,col){
   const W=c.width;if(!W||y1<=y0)return col;
   const x=c.getContext('2d'),d=x.getImageData(0,y0,W,y1-y0),p=d.data,ox=(seed*131)&511,oy=(seed*71)&511,e=Math.min(1,k*q/.8),th=.3*amt*e,br=30*amt*(.5+.5*e);
@@ -57,21 +60,28 @@ function grainRows(c,amt,seed,k,q,y0,y1,col){
 }
 function grain(c,amt=1,seed=1,k=1,q=nq(D)){grainRows(c,amt,seed,k,q,0,c.height)}
 // Track devicePixelRatio (zoom, moving between displays); scenes re-measure.
-(function watchDPR(){const q=matchMedia(`(resolution: ${window.devicePixelRatio||1}dppx)`),f=()=>{D=Math.min(window.devicePixelRatio||1,2);paperCache.clear();watchDPR()};q.addEventListener?q.addEventListener('change',f,{once:true}):q.addListener(f)})();
-// Cream paper with mottling and tooth, cached per pixel size (last two kept).
+(function watchDPR(){const q=matchMedia(`(resolution: ${window.devicePixelRatio||1}dppx)`),f=()=>{D=Math.min(window.devicePixelRatio||1,2);paperFree();watchDPR()};q.addEventListener?q.addEventListener('change',f,{once:true}):q.addListener(f)})();
+// Cream paper with mottling and tooth, cached per pixel size (the last two
+// kept, or only the newest on touch devices; boot.js empties the cache once
+// no build is running). Filled one band at a time through a single reused
+// ImageData, so it never needs a full-size pixel buffer.
 const paperCache=new Map();
 function paper(px,q=nq(D)){
   const key=px+'/'+q;if(paperCache.has(key))return paperCache.get(key);
   const c=document.createElement('canvas');c.width=c.height=px;
-  const x=c.getContext('2d'),d=x.createImageData(px,px),p=d.data,col=new Int32Array(px);
+  const n=Math.max(1,Math.min(px,Math.floor(BAND/px))),x=c.getContext('2d'),d=x.createImageData(px,n),p=d.data,col=new Int32Array(px);
   for(let xx=0;xx<px;xx++)col[xx]=Math.floor(xx*q);
-  for(let y=0;y<px;y++){const yy=Math.floor(y*q),r1=(yy&511)*NT,r2=((yy+77)&511)*NT;
-    for(let xx=0;xx<px;xx++){const i=(y*px+xx)*4,cx=col[xx],a=G2[r1+(cx&511)],f=G1[r2+((cx+90)&511)],v=(a-.5)*12+(f-.5)*10;
-      p[i]=244+v;p[i+1]=236+v;p[i+2]=218+v*1.15;p[i+3]=255}}
-  x.putImageData(d,0,0);
-  for(const key of[...paperCache.keys()].slice(0,-1)){const o=paperCache.get(key);paperCache.delete(key);o.width=o.height=0}
+  for(let y0=0;y0<px;y0+=n){const y1=Math.min(px,y0+n);
+    for(let y=y0;y<y1;y++){const yy=Math.floor(y*q),r1=(yy&511)*NT,r2=((yy+77)&511)*NT;
+      for(let xx=0,i=(y-y0)*px*4;xx<px;xx++,i+=4){const cx=col[xx],a=G2[r1+(cx&511)],f=G1[r2+((cx+90)&511)],v=(a-.5)*12+(f-.5)*10;
+        p[i]=244+v;p[i+1]=236+v;p[i+2]=218+v*1.15;p[i+3]=255}}
+    x.putImageData(d,0,y0,0,0,px,y1-y0)}
+  const old=[...paperCache.keys()];
+  for(const k of old.slice(0,Math.max(0,old.length-(TOUCH?0:1)))){const o=paperCache.get(k);paperCache.delete(k);o.width=o.height=0}
   paperCache.set(key,c);return c;
 }
+function paperFree(){for(const c of paperCache.values())c.width=c.height=0;paperCache.clear()}
+function paperBytes(){let n=0;for(const c of paperCache.values())n+=c.width*c.height*4;return n}
 
 // ---- builder ---------------------------------------------------------------
 // B.layer(fn,{w,h,ox,oy,g,seed}) paints fn into an offscreen canvas (origin
@@ -82,7 +92,9 @@ function paper(px,q=nq(D)){
 // (drawImage/createPattern in another layer), and a scene's frame function
 // must not run until the queue is empty, so the result is the same pixels.
 // q: noise texel scale (see nq). B.free() releases every canvas at once.
-const BAND=1<<17;// pixels per grain slice
+// B.bake releases its input layers (width 0) as soon as they are baked in,
+// so their memory goes at once rather than at the next garbage collection;
+// a scene that still draws an input in its frame marks it with B.keep(L).
 function mk(k,q=nq(D)){
   // canvases are held weakly, so layers a scene only needed while building
   // (e.g. ones baked into its background) can still be garbage collected
@@ -104,8 +116,10 @@ function mk(k,q=nq(D)){
   };
   B.bake=(...Ls)=>{const c=canvas(1000,1000),px=Math.round(1000*k);pend.add(c);
     Q.push(()=>paper(px,q));
-    Q.push(()=>{const x=ctx(c);x.scale(k,k);x.drawImage(paper(px,q),0,0,1000,1000);for(const L of Ls)put(x,L);pend.delete(c)});
+    Q.push(()=>{const x=ctx(c);x.scale(k,k);x.drawImage(paper(px,q),0,0,1000,1000);for(const L of Ls)put(x,L);pend.delete(c);
+      for(const L of Ls)if(!L.keep)L.c.width=L.c.height=0});
     return{c,w:1000,h:1000,ox:0,oy:0}};
+  B.keep=(...Ls)=>{for(const L of Ls)L.keep=true};
   B.run=end=>{while(qi<Q.length){step();if(performance.now()>=end)break}return qi>=Q.length};
   B.flush=()=>{while(qi<Q.length)step()};
   B.bytes=()=>{let n=0;for(const r of B.all){const c=r.deref();if(c)n+=c.width*c.height*4}return n};

@@ -108,6 +108,16 @@ dd{margin:0}
 @media(hover:hover) and (pointer:fine){.nav button:hover,.x:hover{border-color:var(--acc);color:var(--acc)}}
 .nav button:active,.x:active{background:var(--edge)}
 .x{position:sticky;top:12px;float:right;z-index:2;margin:12px 12px -56px 0;width:44px;padding:0;font-size:22px;line-height:1;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+/* Pause motion: a toggle (aria-pressed) beside the wall text and in the large view.
+   The icon shows what a press will do; pressed, it fills like a pressed key. */
+.mo{display:inline-flex;align-items:center;justify-content:center;gap:9px;align-self:flex-start;font:500 15px "Instrument Sans",system-ui,-apple-system,sans-serif;min-height:44px;min-width:44px;padding:0 18px 0 15px;border-radius:999px;border:1px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer;-webkit-user-select:none;user-select:none;transition:border-color .15s ease,color .15s ease,background-color .15s ease}
+.mo svg{width:13px;height:13px;flex:none;fill:currentColor}
+.mo .iy,.mo[aria-pressed=true] .ip{display:none}
+.mo[aria-pressed=true] .iy{display:block}
+.mo[aria-pressed=true]{background:var(--edge);border-color:var(--acc);color:var(--acc)}
+@media(hover:hover) and (pointer:fine){.mo:hover{border-color:var(--acc);color:var(--acc)}}
+.mo:active{background:var(--edge)}
+.nav .mo{padding:0;width:44px;flex:none}
 
 /* Tablets and small laptops: two columns. */
 .life{padding:clamp(8px,1.5vw,24px) 0 clamp(24px,3vw,40px)}
@@ -166,7 +176,7 @@ h2.big2{font:300 clamp(32px,3.2vw,52px)/1.06 Newsreader,Georgia,"Times New Roman
   .dv{flex-direction:column;--tp:4px}.big{width:min(100%,calc(94vh - 40px));width:min(100%,calc(94svh - 40px));margin:0 auto;align-self:center}
   .dt{min-width:0;padding:0 var(--tp)}.dt h2{margin-top:4px;padding-right:0}
   .nav{position:sticky;bottom:0;z-index:1;margin:auto calc(-1*(var(--tp) + var(--dp))) calc(-1*var(--dp));padding:12px calc(var(--tp) + var(--dp));padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--edge)}
-  .nav button{flex:1}
+  .nav button{flex:1}.nav button.mo{flex:none}
 }
 /* Phones, portrait: one plate per row, nearly edge to edge. */
 @media(max-width:600px){
@@ -174,7 +184,7 @@ h2.big2{font:300 clamp(32px,3.2vw,52px)/1.06 Newsreader,Georgia,"Times New Roman
   /* Phones: title and a line of how to use it, then the first painting, then the wall text. */
   .hall{display:flex;flex-direction:column;gap:0;padding:28px 0 56px}.wall{display:contents}
   .wall>*,.wall p{margin-left:4px;margin-right:4px}
-  h1{order:1}.wall .how{order:2;margin-top:14px}#lead{order:3;margin:26px 0 32px}.wall .list{order:4}.wall .by{order:5;margin-top:20px}
+  h1{order:1}.wall .how{order:2;margin-top:14px}.wall .mo{order:2;margin-top:16px}#lead{order:3;margin:26px 0 32px;align-self:stretch}.wall .list{order:4}.wall .by{order:5;margin-top:20px}
   h1{font-size:clamp(32px,9vw,38px);line-height:1.06;margin-bottom:4px}
   .wall p{font-size:16.5px}
   .hang{grid-template-columns:minmax(0,1fr);row-gap:52px}
@@ -200,7 +210,7 @@ h2.big2{font:300 clamp(32px,3.2vw,52px)/1.06 Newsreader,Georgia,"Times New Roman
   .dv{flex-direction:row;--dp:12px;--tp:0px;gap:18px;min-height:100%;padding:12px max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px))}
   .big{position:sticky;top:12px;align-self:flex-start;width:min(calc(100vh - 24px),50vw);width:min(calc(100svh - 24px),50vw);margin:0;border-radius:3px}
   .dt{padding:0;min-width:0}.dt h2{margin-top:6px;padding-right:52px}
-  .nav{position:sticky;bottom:0;z-index:1;margin:auto 0 0;padding:10px 0;padding-bottom:max(10px,env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--edge)}.nav button{flex:1}
+  .nav{position:sticky;bottom:0;z-index:1;margin:auto 0 0;padding:10px 0;padding-bottom:max(10px,env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--edge)}.nav button{flex:1}.nav button.mo{flex:none}
   .x{top:12px;margin:12px max(12px,env(safe-area-inset-right,0px)) -56px 0}
 }
 @supports(height:100dvh){@media(max-height:520px) and (orientation:landscape){dialog{height:100dvh;max-height:100dvh}}}
@@ -214,6 +224,7 @@ h2.big2{font:300 clamp(32px,3.2vw,52px)/1.06 Newsreader,Georgia,"Times New Roman
       <h1 id="title">All seven wonders of the ancient world, drawn and set in motion.</h1>
       <p class="list">Greek travellers kept lists of the sights worth a long journey. The best known, a poem by Antipater of Sidon in the 2nd century BC, names six of the seven here; the Lighthouse of Alexandria later took the place of his walls of Babylon. Only the Great Pyramid still stands.</p>
       <p class="how">Each painting is made live in your browser by code, with no photographs and no image models. Choose one to see it large.</p>
+      <button class="mo" type="button" aria-pressed="false"><svg class="ip" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3 2h3v10H3zM8 2h3v10H8z"/></svg><svg class="iy" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 1.6v10.8L12.5 7z"/></svg><span>Pause motion</span></button>
       <p class="by">After @devteamdrew’s Claude Fable 5.2 piece.</p>
     </div>
     <h2 class="vh">The paintings</h2>
@@ -241,7 +252,7 @@ h2.big2{font:300 clamp(32px,3.2vw,52px)/1.06 Newsreader,Georgia,"Times New Roman
       <p class="dm" id="dm"></p>
       <p id="dx"></p>
       <dl><div><dt>Height</dt><dd id="dh"></dd></div><div><dt>Fate</dt><dd id="df"></dd></div></dl>
-      <div class="nav"><button type="button" id="pv">Previous</button><button type="button" id="nx">Next</button></div>
+      <div class="nav"><button type="button" id="pv">Previous</button><button class="mo" type="button" aria-pressed="false" aria-label="Pause motion" title="Pause motion"><svg class="ip" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3 2h3v10H3zM8 2h3v10H8z"/></svg><svg class="iy" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3.5 1.6v10.8L12.5 7z"/></svg></button><button type="button" id="nx">Next</button></div>
     </div>
   </div>
 </dialog>

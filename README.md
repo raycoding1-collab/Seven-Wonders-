@@ -17,9 +17,11 @@ Open `index.html` in a browser. It is a single self-contained file. Fonts load f
 - Static parts are painted once into offscreen layers. A pre-computed noise tile punches dry-brush holes and adds value jitter, and the result is baked onto procedurally textured cream paper.
 - Each frame redraws the baked background, then the animated parts: people, camels, boats, birds, smoke and the lighthouse beam. Swaying palm crowns are textured sprites.
 - Water is a pre-rendered texture of brush dabs, redrawn each frame in thin rows with sine offsets, so it ripples and its reflections break up.
-- Only plates on screen animate. Plates are built just before they scroll into view, in small slices across frames so scrolling never freezes. Offscreen layers stay within a memory budget (64 MB on touch devices), and resolution drops from 2x to 1.5x on slow devices.
+- Only plates on screen animate, and nothing runs while the tab is hidden. Plates are built just before they scroll into view, one at a time and in small slices so scrolling never freezes. Layers are freed as soon as they are baked in.
+- Phones and tablets draw at 30 fps and 1.5x resolution, and keep every canvas, including the visible ones, within a 48 MB budget (32 MB on 2 GB devices). Plates far off screen are released.
+- A Pause motion button stops all drawing; the choice is remembered.
 - On phones the large view is a full-screen sheet: swipe sideways for the next wonder, and the back gesture closes it.
-- Under `prefers-reduced-motion`, each plate shows one still frame.
+- Under `prefers-reduced-motion`, the page starts paused on one still frame.
 
 ## Source layout
 
