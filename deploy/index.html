@@ -22,7 +22,7 @@
 <script>
 // Loads the page from the public GitHub repo, pinned to one commit.
 (async()=>{
-  const V='369a36791fa97e711349c59bf210223763ff4bc6',P='raycoding1-collab/Seven-Wonders-';
+  const V='4b188885a6fdc618a5113411df7c538c618df287',P='raycoding1-collab/Seven-Wonders-';
   const urls=window.__SRC||[`https://cdn.jsdelivr.net/gh/${P}@${V}/index.html`,`https://raw.githubusercontent.com/${P}/${V}/index.html`];
   for(const u of urls){try{const r=await fetch(u);if(!r.ok)continue;const h=await r.text();if(h.indexOf('<canvas')<0&&h.indexOf('__wonders')<0)continue;
     document.open();document.write(h);document.close();return}catch(e){}}
